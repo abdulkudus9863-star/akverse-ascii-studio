@@ -148,8 +148,8 @@ test("pixel disintegration effects are exclusive to Live Camera Studio", () => {
   assert.match(html, /camera-pixel-overlay/);
 });
 
-test("Live Camera Studio offers five selectable image-fragment effects", () => {
-  for (const effect of ["explosion", "trail", "gravity", "dual", "vanish"]) {
+test("Live Camera Studio offers nine selectable image-fragment and hand effects", () => {
+  for (const effect of ["explosion", "trail", "gravity", "dual", "vanish", "touch", "magnet", "ripple", "spark"]) {
     assert.match(html, new RegExp('data-camera-effect="' + effect + '"'));
   }
   assert.match(html, /PIXEL EXPLOSION/);
@@ -157,6 +157,10 @@ test("Live Camera Studio offers five selectable image-fragment effects", () => {
   assert.match(html, /PIXEL GRAVITY/);
   assert.match(html, /DUAL-HAND CONTROL/);
   assert.match(html, /PIXEL VANISH/);
+  assert.match(html, /TOUCH TRAIL/);
+  assert.match(html, /PINCH MAGNET/);
+  assert.match(html, /PALM RIPPLE/);
+  assert.match(html, /FINGER SPARKS/);
   assert.match(html, /AUTOMATIC GESTURE TRIGGERS/);
 });
 test("one-hand gestures create coloured camera-image fragments", () => {
@@ -168,6 +172,11 @@ test("one-hand gestures create coloured camera-image fragments", () => {
   assert.match(html, /effectMode==='gravity'&&hand\.fist/);
   assert.match(html, /effectMode==='explosion'/);
   assert.match(html, /effectMode==='trail'/);
+  assert.match(html, /effectMode==='touch'/);
+  assert.match(html, /effectMode==='magnet'/);
+  assert.match(html, /effectMode==='ripple'/);
+  assert.match(html, /effectMode==='spark'/);
+  assert.match(html, /lastPinch/);
 });
 test("dual-hand control responds to changing hand distance", () => {
   assert.match(html, /effectMode==='dual'&&detected\.length===2/);
