@@ -14,10 +14,10 @@ test("all inline application scripts parse", () => {
   });
 });
 
-test("ten studio cards are registered and the new renderer is routed", () => {
+test("eleven studio cards are registered and the new renderer is routed", () => {
   const modes = [...html.matchAll(/data-mode="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(modes.length, 10);
-  for (const mode of ["classic", "particle", "living", "brush", "pixel", "sketch", "glitch", "halftone", "typography", "liquid"]) {
+  assert.equal(modes.length, 11);
+  for (const mode of ["classic", "particle", "living", "brush", "pixel", "sketch", "glitch", "halftone", "typography", "liquid", "livecamera"]) {
     assert.ok(modes.includes(mode), "missing studio card: " + mode);
   }
   assert.match(html, /mode==='liquid'\)renderRasterStudio\(liquidMosaicStudio/);
@@ -117,4 +117,20 @@ test("Open App action stays visible in narrow mobile editor layouts", () => {
   assert.match(html, /\.ide-editor-actions #ideOpenApp\{display:inline-flex!important/);
   assert.match(html, /grid-template-columns:1fr 1fr!important/);
   assert.match(html, /white-space:nowrap!important/);
+});
+
+test("Live Camera Studio is isolated and requests camera only after Start", () => {
+  assert.match(html, /id="liveCameraStudio"/);
+  assert.match(html, /id="cameraStart"/);
+  assert.match(html, /navigator\.mediaDevices\.getUserMedia/);
+  assert.match(html, /addEventListener\('click',startCamera\)/);
+  assert.match(html, /track\.stop\(\)/);
+  assert.match(html, /Processed locally on your device/);
+  assert.match(html, /data-mode="livecamera"/);
+});
+test("Live Camera Studio supports ASCII, pixel and matrix render modes", () => {
+  assert.match(html, /value="ascii"/);
+  assert.match(html, /value="blocks"/);
+  assert.match(html, /value="matrix"/);
+  assert.match(html, /requestAnimationFrame\(drawFrame\)/);
 });
