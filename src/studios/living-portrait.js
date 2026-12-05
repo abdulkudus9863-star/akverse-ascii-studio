@@ -1,10 +1,8 @@
-/* Living Portrait renderer
- * Extracted from the verified production index.html.
- * Runtime dependencies: Uses shared canvas/context helpers, image data, animation state, and pointer-follow state.
- * This is an organized source snapshot; the production page remains unchanged.
- */
-
-function livingAscii(cols,rows,data,animate){
+/* Studio renderer; dependencies are injected through runtime. */
+export function createLivingPortraitStudio(runtime) {
+  if (!runtime || typeof runtime !== "object") throw new TypeError("A runtime dependency object is required.");
+  const { $, ctx, lum, raf, img, source, canvas, mode, animation, frame, touchEvents, touchTrail, activePointer, addTouch, stop, clearTouchState, requestFrame, cancelFrame } = runtime;
+  function livingAscii(cols,rows,data,animate){
  const w=$('canvas').width,h=$('canvas').height,cw=w/cols,ch=h/rows,total=cols*rows,started=performance.now(),duration=3600+(100-+$('speed').value)*10;let last=0,formed=false;
  const word='CODE',codePoints=[],codeSize=Math.max(18,Math.min(w*.16,h*.23));ctx.textBaseline='top';ctx.font='900 '+codeSize+'px ui-monospace,monospace';
  const wordWidth=ctx.measureText(word).width,wordX=(w-wordWidth)/2,wordY=(h-codeSize)/2;for(let i=0;i<word.length;i++)codePoints.push({x:wordX+ctx.measureText(word.slice(0,i)).width+codeSize*.22,y:wordY+codeSize*.12});
@@ -17,4 +15,6 @@ function livingAscii(cols,rows,data,animate){
   ctx.globalAlpha=1;if(blink){ctx.fillStyle='rgba(131,245,142,'+(blinkQ*.18)+')';ctx.fillRect(w*.31,h*.36,w*.38,Math.max(2,h*.012))}ctx.restore();ctx.fillStyle='rgba(131,245,142,.22)';ctx.fillRect(0,(time*.025)%h,w,1)}
  function step(time){if(time-last<frameGap){raf=requestAnimationFrame(step);return}last=time;paint(time);if(!formed&&time-started>=duration){formed=true;$('status').textContent='Living Portrait · CODE formed · blink / breathe / cursor follow active'}raf=requestAnimationFrame(step)}
  if(animate)raf=requestAnimationFrame(step);else{paint(started+duration);raf=requestAnimationFrame(step)}
+}
+  return livingAscii;
 }
