@@ -125,7 +125,7 @@ test("Live Camera Studio is isolated and requests camera only after Start", () =
   assert.match(html, /navigator\.mediaDevices\.getUserMedia/);
   assert.match(html, /addEventListener\('click',startCamera\)/);
   assert.match(html, /track\.stop\(\)/);
-  assert.match(html, /Processed locally on your device/);
+  assert.match(html, /processed locally on your device/i);
   assert.match(html, /data-mode="livecamera"/);
 });
 test("Live Camera Studio supports ASCII, pixel and matrix render modes", () => {
