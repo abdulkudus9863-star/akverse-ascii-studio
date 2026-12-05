@@ -7,6 +7,7 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const serviceWorker = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
 const cameraEngine = readFileSync(new URL("../engines/live-camera-studio.js", import.meta.url), "utf8");
 const arEngine = readFileSync(new URL("../engines/ar-creative-studio.js", import.meta.url), "utf8");
+const airDrawEngine = readFileSync(new URL("../engines/air-draw-studio.js", import.meta.url), "utf8");
 
 test("all inline application scripts parse", () => {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
@@ -19,8 +20,8 @@ test("all inline application scripts parse", () => {
 
 test("eleven studio cards are registered and the new renderer is routed", () => {
   const modes = [...html.matchAll(/data-mode="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(modes.length, 11);
-  for (const mode of ["classic", "particle", "living", "brush", "pixel", "sketch", "glitch", "halftone", "typography", "liquid", "livecamera"]) {
+  assert.equal(modes.length, 12);
+  for (const mode of ["classic", "particle", "living", "brush", "pixel", "sketch", "glitch", "halftone", "typography", "liquid", "livecamera", "ar", "airdraw"]) {
     assert.ok(modes.includes(mode), "missing studio card: " + mode);
   }
   assert.match(html, /mode==='liquid'\)renderRasterStudio\(liquidMosaicStudio/);
@@ -51,7 +52,7 @@ test("local image upload restrictions remain intact", () => {
 });
 
 test("service worker cache version is advanced for installed clients", () => {
-  assert.match(serviceWorker, /akverse-ascii-studio-v40/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v42/);
   assert.match(serviceWorker, /\/engines\/live-camera-studio\.js/);
 });
 
@@ -234,4 +235,25 @@ test("AR Creative Studio is a separate selectable studio and source file", () =>
 });
 test("AR source module parses independently", () => {
   assert.doesNotThrow(() => new vm.Script(arEngine, { filename: "ar-creative-studio.js" }));
+});
+
+test("AKVERSE Air Draw is an isolated studio with a separate Code Workspace engine", () => {
+  assert.match(html, /AKVERSE AIR DRAW/);
+  assert.match(html, /id="airDrawStudio"/);
+  assert.match(html, /data-code-file="engines\/air-draw-studio\.js"/);
+  assert.match(html, /<script src="\/engines\/air-draw-studio\.js"><\/script>/);
+  assert.match(html, /name==='engines\/air-draw-studio\.js'/);
+  assert.match(html, /'engines\/air-draw-studio\.js':'airdraw'/);
+  assert.match(html, /selectedMode==="airdraw"/);
+  assert.match(airDrawEngine, /navigator\.mediaDevices\?\.getUserMedia/);
+  assert.match(airDrawEngine, /tracker\.onResults\(handleResults\)/);
+  assert.match(airDrawEngine, /function addPoint\(/);
+  assert.match(airDrawEngine, /function nearStroke\(/);
+  assert.match(airDrawEngine, /airUndo/);
+  assert.match(airDrawEngine, /airExport/);
+  assert.match(airDrawEngine, /air3dToggle/);
+});
+test("Air Draw engine parses independently and stops camera tracks", () => {
+  assert.doesNotThrow(() => new vm.Script(airDrawEngine, { filename: "air-draw-studio.js" }));
+  assert.match(airDrawEngine, /getTracks\(\)\.forEach\(t=>t\.stop\(\)\)/);
 });
