@@ -4,7 +4,7 @@
  * This adapter deliberately does not create or mutate application state.
  */
 const REQUIRED = [
-  "$", "ctx", "lum", "img", "mode", "chars", "motionPoint", "magnetPoint",
+  "$", "ctx", "source", "lum", "img", "mode", "chars", "motionPoint", "magnetPoint",
   "paintTouch", "warpPortraitPixels", "animationLabel", "frameGap",
   "animationStyle", "easeOut", "livingPointer", "document", "performance",
   "requestAnimationFrame", "cancelAnimationFrame"
