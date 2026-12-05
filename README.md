@@ -38,3 +38,15 @@ The live production build is the reference for the current interface and behavio
 ---
 
 Developed by **AKVERSE Technologies**.
+
+
+## Source organization
+
+The `source-organization` branch contains a reviewable source layout under `src/studios/`, `src/runtime/` and `docs/`. These files are dependency-injected ES module factories extracted from the verified production renderer functions. The root `index.html` remains the unchanged production entry point; the modules are not yet wired into it. See [docs/source-layout.md](docs/source-layout.md) for integration status and the required validation steps.
+
+
+## Runtime contract status
+
+The renderer factories now receive an explicit host-runtime object. The shared contract lives at `src/runtime/create-studio-runtime.js` and validates the core DOM, canvas, image, animation, and touch helpers before renderer construction. Raster rendering and Magic Brush state are passed through the runtime object.
+
+The current checks cover JavaScript parsing and factory construction with a mock runtime. They do **not** yet prove pixel output, animation timing, touch interactions, or production integration. The modular files remain a development refactor; the self-contained root `index.html` is still the application entry point and remains unchanged. Do not switch production to these modules until browser-level parity tests pass.
