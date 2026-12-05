@@ -22,5 +22,9 @@ raf=requestAnimationFrame(step);
 }
 raf=requestAnimationFrame(step);
 }
+  particles.stop = () => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  };
   return particles;
 }
