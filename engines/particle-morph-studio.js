@@ -73,8 +73,8 @@
   camera=new THREE.PerspectiveCamera(43,1,.1,100);camera.position.set(0,0,4.35);
   renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x000000,0);
   const box=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.8,2.05,1.45)),new THREE.LineBasicMaterial({color:0x547b9b,transparent:true,opacity:.24}));scene.add(box);
-  const count=matchMedia('(max-width:760px)').matches?5200:10000;pointCount=count;
-  const first=sampleShape('lilies',count);geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(first.pos.slice(),3));geometry.setAttribute('target',new THREE.BufferAttribute(first.pos.slice(),3));geometry.setAttribute('tint',new THREE.BufferAttribute(first.col.slice(),3));geometry.setAttribute('targetTint',new THREE.BufferAttribute(first.col.slice(),3));material=makeMaterial();points=new THREE.Points(geometry,material);scene.add(points);
+  if(matchMedia('(max-width:760px)').matches&&Number(density.value)>8000){density.value='8000';densityOut.textContent='8,000'}const count=Number(density.value);pointCount=count;
+  const initialShape=shapeSelect.value;currentShape=Math.max(0,shapes.indexOf(initialShape));const first=sampleShape(initialShape,count);geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(first.pos.slice(),3));geometry.setAttribute('target',new THREE.BufferAttribute(first.pos.slice(),3));geometry.setAttribute('tint',new THREE.BufferAttribute(first.col.slice(),3));geometry.setAttribute('targetTint',new THREE.BufferAttribute(first.col.slice(),3));material=makeMaterial();points=new THREE.Points(geometry,material);scene.add(points);
   const ambient=new THREE.PointLight(0x78b9ff,1.4);ambient.position.set(0,1,3);scene.add(ambient);
   resize();
  }
