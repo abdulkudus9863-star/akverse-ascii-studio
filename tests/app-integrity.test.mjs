@@ -18,9 +18,9 @@ test("all inline application scripts parse", () => {
   assert.doesNotThrow(() => new vm.Script(cameraEngine, { filename: "live-camera-studio.js" }));
 });
 
-test("eleven studio cards are registered and the new renderer is routed", () => {
+test("thirteen studio cards are registered and the new renderer is routed", () => {
   const modes = [...html.matchAll(/data-mode="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(modes.length, 12);
+  assert.equal(modes.length, 13);
   for (const mode of ["classic", "particle", "living", "brush", "pixel", "sketch", "glitch", "halftone", "typography", "liquid", "livecamera", "ar", "airdraw"]) {
     assert.ok(modes.includes(mode), "missing studio card: " + mode);
   }
