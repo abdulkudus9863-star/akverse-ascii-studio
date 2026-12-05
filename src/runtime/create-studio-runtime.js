@@ -27,12 +27,12 @@ export function createStudioRuntime(host) {
     throw new TypeError("Studio runtime is missing dependencies: " + [...new Set(missing)].join(", "));
   }
 
-  return Object.freeze({
+  return {
     ...host,
     raf: host.raf || 0,
     brushPoints: host.brushPoints || [],
     brushBase: host.brushBase || null,
     brushOriginal: host.brushOriginal || null,
     rasterState: host.rasterState || null
-  });
+  };
 }
