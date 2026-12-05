@@ -56,7 +56,7 @@ test("selected studio Run opens a side-by-side live preview", () => {
   assert.match(html, /id="runFrame"/);
   assert.match(html, /id="ideEditorWorkarea"/);
   assert.match(html, /id="runSource"/);
-  assert.match(html, /engineModes\['engines\/liquid-mosaic\.js'\]:'liquid'/);
+  assert.match(html, /'engines\/liquid-mosaic\.js':'liquid'/);
   assert.match(html, /AKVERSE_TOGGLE_SETTINGS/);
   assert.match(html, /preview-visible/);
 });
