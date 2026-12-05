@@ -30,3 +30,10 @@ Before changing the production entry point:
 2. Build a single runtime adapter that supplies those dependencies.
 3. Add browser tests for all nine studios, four formation animations, five touch effects, image upload, PNG export, fullscreen, and mobile layout.
 4. Verify the app on desktop and Android before merging this branch.
+
+
+## Runtime contract status
+
+The renderer factories now receive an explicit host-runtime object. The shared contract lives at `src/runtime/create-studio-runtime.js` and validates the core DOM, canvas, image, animation, and touch helpers before renderer construction. Raster rendering and Magic Brush state are passed through the runtime object.
+
+The current checks cover JavaScript parsing and factory construction with a mock runtime. They do **not** yet prove pixel output, animation timing, touch interactions, or production integration. The modular files remain a development refactor; the self-contained root `index.html` is still the application entry point and remains unchanged. Do not switch production to these modules until browser-level parity tests pass.
