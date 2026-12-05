@@ -147,7 +147,7 @@ test("pixel disintegration effects are exclusive to Live Camera Studio", () => {
   assert.match(cameraEngine, /button\.addEventListener\('click',dissolveButton\)/);
   assert.match(cameraEngine, /portraitButton\.addEventListener\('click',dissolveLiveImage\)/);
   assert.match(cameraEngine, /Math\.max\(3,/);
-  assert.match(html, /prefers-reduced-motion: reduce/);
+  assert.match(html, /prefers-reduced-motion: ?reduce/);
   assert.match(cameraEngine, /camera-pixel-overlay/);
 });
 
