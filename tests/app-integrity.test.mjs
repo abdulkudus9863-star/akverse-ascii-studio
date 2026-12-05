@@ -43,7 +43,7 @@ test("Code Workspace can inspect the Liquid Mosaic engine", () => {
 
 test("local image upload restrictions remain intact", () => {
   assert.match(html, /15\*1024\*1024/);
-  assert.match(html, /image\/\(jpeg\|png\|webp\)/);
+  assert.match(html, /image\/(jpeg|png|webp)/);
   assert.match(html, /Loaded locally/);
 });
 
