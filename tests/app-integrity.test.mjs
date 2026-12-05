@@ -86,3 +86,16 @@ test("selected studio runner emits a valid closing script tag and launches immed
   assert.match(html, /launchSelectedStudio\(\);/);
   assert.match(html, /window\.openAKStudio\(selectedMode\)/);
 });
+
+test("Open App presents the selected studio in a full-screen overlay and can return to Code", () => {
+  assert.match(html, /id="ideOpenApp"/);
+  assert.match(html, /id="ideAppOverlay"/);
+  assert.match(html, /id="ideAppBack"/);
+  assert.match(html, /id="ideAppSettings"/);
+  assert.match(html, /function showSelectedStudioFullScreen\(\)/);
+  assert.match(html, /appOverlay\.appendChild\(appFrame\)/);
+  assert.match(html, /function returnToCodeWorkspace\(\)/);
+  assert.match(html, /appPreview\.appendChild\(appFrame\)/);
+  assert.match(html, /#ideAppOverlay\{position:fixed;inset:0/);
+  assert.match(html, /ideAppSettings.*AKVERSE_TOGGLE_SETTINGS/s);
+});
