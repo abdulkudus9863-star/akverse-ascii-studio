@@ -42,4 +42,4 @@ Developed by **AKVERSE Technologies**.
 
 ## Source organization
 
-The `source-organization` branch contains a reviewable source layout under `src/studios/`, `src/runtime/` and `docs/`. These files are extracted snapshots of the verified production renderer functions. The root `index.html` remains the unchanged production entry point; the snapshots are not yet wired as imported modules. See [docs/source-layout.md](docs/source-layout.md) before attempting the next modular refactor.
+The `source-organization` branch contains a reviewable source layout under `src/studios/`, `src/runtime/` and `docs/`. These files are dependency-injected ES module factories extracted from the verified production renderer functions. The root `index.html` remains the unchanged production entry point; the modules are not yet wired into it. See [docs/source-layout.md](docs/source-layout.md) for integration status and the required validation steps.
