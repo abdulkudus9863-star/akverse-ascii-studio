@@ -124,6 +124,10 @@ test("Open App action stays visible in narrow mobile editor layouts", () => {
 
 test("Live Camera Studio is isolated and requests camera only after Start", () => {
   assert.match(html, /id="liveCameraStudio"/);
+  assert.match(html, /data-code-file="engines\/live-camera-studio\.js"/);
+  assert.match(html, /<script src="\/engines\/live-camera-studio\.js"><\/script>/);
+  assert.match(html, /name==='engines\/live-camera-studio\.js'/);
+  assert.match(html, /selectedMode==="livecamera"/);
   assert.match(html, /id="cameraStart"/);
   assert.match(cameraEngine, /navigator\.mediaDevices\.getUserMedia/);
   assert.match(cameraEngine, /addEventListener\('click',startCamera\)/);
