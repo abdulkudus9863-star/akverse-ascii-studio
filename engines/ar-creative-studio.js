@@ -1,0 +1,104 @@
+/* AKVERSE ASCII STUDIO · AR CREATIVE STUDIO
+ * Three.js solar system + MediaPipe Hands / Face Mesh.
+ * Camera processing stays in the browser. Camera starts only after user consent.
+ */
+(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const root=$('arCreativeStudio');
+ if(!root||root.dataset.engineReady==='true')return;
+ root.dataset.engineReady='true';
+ const video=$('arVideo'),stage=$('arStage'),renderCanvas=$('arRender'),handCanvas=$('arHands');
+ const handCtx=handCanvas.getContext('2d');
+ const status=$('arStatus'),start=$('arStart'),stop=$('arStop'),faceToggle=$('arFaceToggle');
+ const infoName=$('arPlanetName'),infoType=$('arPlanetType'),infoFacts=$('arPlanetFacts'),hint=$('arGestureHint');
+ const THREE_URL='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
+ const HANDS_URL='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js';
+ const FACE_URL='https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/face_mesh.js';
+ const HANDS_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/';
+ const FACE_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/';
+ const planets=[
+  {name:'Mercury',type:'Terrestrial planet',radius:'2,439.7 km',mass:'3.301 × 10²³ kg',gravity:'3.7 m/s²',day:'58.6 Earth days',color:'#9b9289',size:.43,texture:'rock'},
+  {name:'Venus',type:'Terrestrial planet',radius:'6,051.8 km',mass:'4.867 × 10²⁴ kg',gravity:'8.87 m/s²',day:'243 Earth days',color:'#d9a66e',size:.67,texture:'cloud'},
+  {name:'Earth',type:'Terrestrial planet',radius:'6,371 km',mass:'5.972 × 10²⁴ kg',gravity:'9.81 m/s²',day:'23.9 hours',color:'#4d9be8',size:.72,texture:'earth'},
+  {name:'Mars',type:'Terrestrial planet',radius:'3,389.5 km',mass:'6.417 × 10²³ kg',gravity:'3.71 m/s²',day:'24.6 hours',color:'#c76b4d',size:.55,texture:'mars'},
+  {name:'Jupiter',type:'Gas giant',radius:'69,911 km',mass:'1.898 × 10²⁷ kg',gravity:'24.79 m/s²',day:'9.9 hours',color:'#d8ad82',size:1.25,texture:'jupiter'},
+  {name:'Saturn',type:'Gas giant',radius:'58,232 km',mass:'5.683 × 10²⁶ kg',gravity:'10.44 m/s²',day:'10.7 hours',color:'#d9c18d',size:1.08,texture:'saturn'},
+  {name:'Uranus',type:'Ice giant',radius:'25,362 km',mass:'8.681 × 10²⁵ kg',gravity:'8.69 m/s²',day:'17.2 hours',color:'#85d5d5',size:.88,texture:'uranus'},
+  {name:'Neptune',type:'Ice giant',radius:'24,622 km',mass:'1.024 × 10²⁶ kg',gravity:'11.15 m/s²',day:'16.1 hours',color:'#4779dc',size:.86,texture:'neptune'}
+ ];
+ let stream=null,handTracker=null,faceTracker=null,renderer=null,scene=null,camera=null,raf=0,lastDetect=0,detectBusy=false,active=false,faceEnabled=false,selected=0,held=null,lastPinch=false,lastPoint=null,lastSwipe=0,handResults=null,faceResults=null;
+ const objects=[];
+ const loaderCache={};
+ function loadScript(url){if(loaderCache[url])return loaderCache[url];loaderCache[url]=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=url;script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error('Could not load '+url));document.head.appendChild(script)});return loaderCache[url]}
+ function setStatus(message){status.textContent=message}
+ function textureFor(kind,base){
+  const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#171c25');g.addColorStop(.5,base);g.addColorStop(1,'#080b12');x.fillStyle=g;x.fillRect(0,0,512,256);
+  for(let i=0;i<95;i++){const y=Math.random()*256,h=1+Math.random()*14;x.globalAlpha=.04+Math.random()*.17;x.fillStyle=i%2?'#ffffff':'#05070c';x.fillRect(0,y,512,h)}
+  if(kind==='earth'){x.globalAlpha=.85;x.fillStyle='#69a96a';for(let i=0;i<24;i++){x.beginPath();x.ellipse(Math.random()*512,Math.random()*256,8+Math.random()*45,4+Math.random()*22,Math.random()*3,0,Math.PI*2);x.fill()}}
+  if(kind==='jupiter'||kind==='saturn'){for(let i=0;i<18;i++){x.globalAlpha=.13+Math.random()*.22;x.fillStyle=i%2?'#f6d8a9':'#6b4739';x.fillRect(0,i*15,512,5+Math.random()*8)}}
+  if(kind==='mars'||kind==='rock'){for(let i=0;i<70;i++){x.globalAlpha=.08+Math.random()*.22;x.fillStyle='#211b19';x.beginPath();x.arc(Math.random()*512,Math.random()*256,1+Math.random()*7,0,Math.PI*2);x.fill()}}
+  x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+ }
+ function addStars(){const geo=new THREE.BufferGeometry(),arr=[];for(let i=0;i<900;i++){arr.push((Math.random()-.5)*28,(Math.random()-.5)*16,-4-Math.random()*12)}geo.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));scene.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0xb7d6e8,size:.025,transparent:true,opacity:.8})))}
+ function initScene(){
+  if(renderer)return;
+  renderer=new THREE.WebGLRenderer({canvas:renderCanvas,alpha:true,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(stage.clientWidth,stage.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;
+  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,stage.clientWidth/stage.clientHeight,.1,100);camera.position.set(0,0,14);
+  scene.add(new THREE.AmbientLight(0xffffff,1.7));const key=new THREE.PointLight(0xffffff,65);key.position.set(-5,5,8);scene.add(key);addStars();
+  planets.forEach((p,i)=>{const material=new THREE.MeshStandardMaterial({map:textureFor(p.texture,p.color),roughness:.82,metalness:.02});const mesh=new THREE.Mesh(new THREE.SphereGeometry(p.size,40,28),material);const angle=i/planets.length*Math.PI*2;mesh.position.set(Math.cos(angle)*4.7,Math.sin(angle)*1.45,0);mesh.userData.planetIndex=i;scene.add(mesh);objects.push(mesh);
+   const glow=new THREE.Mesh(new THREE.SphereGeometry(p.size*1.12,24,16),new THREE.MeshBasicMaterial({color:p.color,transparent:true,opacity:.08,side:THREE.BackSide}));mesh.add(glow);
+   if(p.name==='Saturn'){const ring=new THREE.Mesh(new THREE.RingGeometry(1.3,2.05,64),new THREE.MeshBasicMaterial({color:0xd9c18d,side:THREE.DoubleSide,transparent:true,opacity:.62}));ring.rotation.x=Math.PI/2.5;mesh.add(ring)}
+  });
+  const resize=()=>{if(!renderer)return;const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();handCanvas.width=Math.round(w*(devicePixelRatio||1));handCanvas.height=Math.round(h*(devicePixelRatio||1));handCtx.setTransform(handCanvas.width,0,0,handCanvas.height,0,0)};
+  new ResizeObserver(resize).observe(stage);resize();showPlanet(0);
+ }
+ function showPlanet(i){selected=(i+planets.length)%planets.length;const p=planets[selected];infoName.textContent=p.name.toUpperCase();infoType.textContent=p.type.toUpperCase();infoFacts.innerHTML=[['MEAN RADIUS',p.radius],['MASS',p.mass],['SURFACE GRAVITY',p.gravity],['DAY LENGTH',p.day]].map(([k,v])=>'<div class="ar-fact"><span>'+k+'</span><b>'+v+'</b></div>').join('');objects.forEach((o,n)=>{o.scale.setScalar(n===selected?1.12:1);o.material.emissive=new THREE.Color(n===selected?0x183d4b:0x000000);o.material.emissiveIntensity=n===selected?.22:0});hint.textContent='PINCH '+p.name.toUpperCase()+' TO GRAB · MOVE TO EXPLORE'}
+ function point3d(x,y){const w=stage.clientWidth,h=stage.clientHeight;return new THREE.Vector3((x-.5)*w/h*14,(.5-y)*14,0)}
+ function nearestPlanet(x,y){const p=point3d(x,y);let best=null,dist=Infinity;objects.forEach((o,i)=>{const d=o.position.distanceTo(p);if(d<dist){dist=d;best=i}});return dist<2.1?best:null}
+ function drawHands(results){handCtx.clearRect(0,0,1,1);if(!results||!results.multiHandLandmarks)return;const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];handCtx.lineWidth=.0035;handCtx.strokeStyle='rgba(110,255,178,.9)';handCtx.fillStyle='#d8ffe8';results.multiHandLandmarks.forEach(points=>{links.forEach(([a,b])=>{handCtx.beginPath();handCtx.moveTo(1-points[a].x,points[a].y);handCtx.lineTo(1-points[b].x,points[b].y);handCtx.stroke()});points.forEach(p=>{handCtx.beginPath();handCtx.arc(1-p.x,p.y,.006,0,Math.PI*2);handCtx.fill()})})}
+ function handleHands(results){
+  handResults=results;drawHands(results);const hands=results.multiHandLandmarks||[];if(!hands.length){if(held!==null){held=null;lastPinch=false;setStatus('PLANET RELEASED · SHOW YOUR HAND TO CONTINUE')}lastPoint=null;return}
+  const h=hands[0],thumb=h[4],index=h[8],mid={x:(thumb.x+index.x)/2,y:(thumb.y+index.y)/2},pinch=Math.hypot(thumb.x-index.x,thumb.y-index.y)<.065;
+  const mapped={x:1-mid.x,y:mid.y};
+  if(pinch&&!lastPinch){const hit=nearestPlanet(mapped.x,mapped.y);if(hit!==null){held=hit;showPlanet(hit);setStatus('GRABBED '+planets[hit].name.toUpperCase()+' · MOVE YOUR HAND');}}
+  if(pinch&&held!==null){const pos=point3d(mapped.x,mapped.y);const obj=objects[held];obj.position.lerp(pos,.42);if(lastPoint){obj.rotation.y+=(mapped.x-lastPoint.x)*7;obj.rotation.x+=(mapped.y-lastPoint.y)*7}}
+  if(!pinch&&lastPinch&&held!==null){setStatus('RELEASED '+planets[held].name.toUpperCase());held=null}
+  const tip={x:1-index.x,y:index.y};const now=performance.now();if(!pinch&&lastPoint&&Math.abs(tip.x-lastPoint.x)>.16&&now-lastSwipe>750){showPlanet(selected+(tip.x<lastPoint.x?1:-1));lastSwipe=now;setStatus('SWIPED TO '+planets[selected].name.toUpperCase())}
+  if(hands.length>1){const a=hands[0][8],b=hands[1][8],distance=Math.hypot(a.x-b.x);if(held!==null)objects[held].scale.setScalar(THREE.MathUtils.clamp(.75+distance*2.8,.7,1.65))}
+  lastPinch=pinch;lastPoint=tip;
+ }
+ function handleFace(results){faceResults=results;const faces=results.multiFaceLandmarks||[];const mask=objects[4];if(!mask)return;if(faceEnabled&&faces.length){const f=faces[0],nose=f[1],left=f[234],right=f[454],center=point3d(1-nose.x,nose.y);mask.position.set(center.x,center.y,1.1);const width=Math.hypot(right.x-left.x,right.y-left.y);const scale=THREE.MathUtils.clamp(width*10,.55,1.9);mask.scale.setScalar(scale);mask.visible=true;mask.position.z=2.1;hint.textContent='FACE TRACKING ACTIVE · YOU ARE JUPITER'}else{mask.visible=false}}
+ async function setupTrackers(){
+  await loadScript(HANDS_URL);handTracker=new Hands({locateFile:file=>HANDS_CDN+file});handTracker.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.62,minTrackingConfidence:.58});handTracker.onResults(handleHands);
+  if(faceEnabled){await loadScript(FACE_URL);faceTracker=new FaceMesh({locateFile:file=>FACE_CDN+file});faceTracker.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.6,minTrackingConfidence:.55});faceTracker.onResults(handleFace)}
+ }
+ async function startCamera(){
+  if(active)return;start.disabled=true;setStatus('LOADING 3D ENGINE & CAMERA TRACKING…');
+  try{
+   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Camera access requires HTTPS and a supported browser');
+   await loadScript(THREE_URL);initScene();await setupTrackers();
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});video.srcObject=stream;await video.play();active=true;stage.classList.add('ar-running');stop.disabled=false;start.disabled=true;setStatus('CAMERA ACTIVE · SHOW YOUR HANDS');loop();
+  }catch(error){start.disabled=false;stop.disabled=true;setStatus('START FAILED · '+error.message);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
+ }
+ async function loop(now=0){
+  if(!active)return;raf=requestAnimationFrame(loop);
+  if(renderer){objects.forEach((o,i)=>{if(i!==held)o.rotation.y+=.0018+i*.00013});renderer.render(scene,camera)}
+  if(video.readyState>=2&&now-lastDetect>65&&!detectBusy){lastDetect=now;detectBusy=true;try{await handTracker.send({image:video});if(faceEnabled&&faceTracker)await faceTracker.send({image:video})}catch(e){setStatus('TRACKING ISSUE · '+e.message)}finally{detectBusy=false}}
+ }
+ function stopCamera(){
+  active=false;if(raf)cancelAnimationFrame(raf);raf=0;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;
+  if(handTracker){handTracker.close();handTracker=null}if(faceTracker){faceTracker.close();faceTracker=null}
+  if(stage)stage.classList.remove('ar-running');handCtx.clearRect(0,0,1,1);held=null;lastPinch=false;lastPoint=null;start.disabled=false;stop.disabled=true;setStatus('CAMERA STOPPED · YOUR CAMERA IS OFF');
+ }
+ function leave(){stopCamera();root.classList.remove('active');$('home').style.display='block';$('studio').classList.remove('active');$('liveCameraStudio').classList.remove('active');document.body.classList.remove('ar-studio-open')}
+ window.openAKARStudio=()=>{stopCamera();$('home').style.display='none';$('studio').classList.remove('active');$('liveCameraStudio').classList.remove('active');root.classList.add('active');document.body.classList.add('ar-studio-open');showPlanet(selected);setStatus('READY · START CAMERA TO ENTER AR');};
+ start.addEventListener('click',startCamera);stop.addEventListener('click',stopCamera);
+ $('arBack').addEventListener('click',leave);
+ $('arPrevious').addEventListener('click',()=>showPlanet(selected-1));$('arNext').addEventListener('click',()=>showPlanet(selected+1));
+ faceToggle.addEventListener('change',async()=>{faceEnabled=faceToggle.checked;if(active){if(faceTracker){faceTracker.close();faceTracker=null}if(faceEnabled){try{await loadScript(FACE_URL);faceTracker=new FaceMesh({locateFile:file=>FACE_CDN+file});faceTracker.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.6,minTrackingConfidence:.55});faceTracker.onResults(handleFace)}catch(e){faceEnabled=false;faceToggle.checked=false;setStatus('FACE TRACKING UNAVAILABLE · '+e.message)}}else{objects[4].visible=true;showPlanet(selected)}}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stopCamera()});
+ window.addEventListener('pagehide',stopCamera);
+ window.addEventListener('beforeunload',stopCamera);
+})();
