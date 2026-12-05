@@ -18,7 +18,8 @@
   const center={x:(lm[0].x+lm[5].x+lm[9].x+lm[13].x+lm[17].x)/5,y:(lm[0].y+lm[5].y+lm[9].y+lm[13].y+lm[17].y)/5};
   const across={x:lm[5].x-lm[17].x,y:lm[5].y-lm[17].y};
   const up={x:lm[9].x-lm[0].x,y:lm[9].y-lm[0].y};
-  const openness=clamp(([4,8,12,16,20].reduce((v,i)=>v+Math.hypot(lm[i].x-lm[0].x,lm[i].y-lm[0].y),0)/5)/Math.max(.001,Math.hypot(across.x,across.y))*1.35,.25,1.25);\n  const next={x:1-center.x,y:center.y,angle:Math.atan2(across.y,across.x),tilt:Math.atan2(up.x,up.y),scale:clamp(Math.hypot(across.x,across.y)*2.35,.55,1.5),openness,landmarks:lm};
+  const openness=clamp(([4,8,12,16,20].reduce((v,i)=>v+Math.hypot(lm[i].x-lm[0].x,lm[i].y-lm[0].y),0)/5)/Math.max(.001,Math.hypot(across.x,across.y))*1.35,.25,1.25);
+  const next={x:1-center.x,y:center.y,angle:Math.atan2(across.y,across.x),tilt:Math.atan2(up.x,up.y),scale:clamp(Math.hypot(across.x,across.y)*2.35,.55,1.5),openness,landmarks:lm};
   if(!smoothed)smoothed={...next};
   else{const delta=Math.hypot(next.x-smoothed.x,next.y-smoothed.y),a=clamp(.18+delta*2.2,.18,.52);handVelocity=handVelocity*.72+delta*.28;smoothed={...next,x:smoothed.x+(next.x-smoothed.x)*a,y:smoothed.y+(next.y-smoothed.y)*a,angle:smoothed.angle+(next.angle-smoothed.angle)*a,tilt:smoothed.tilt+(next.tilt-smoothed.tilt)*a,scale:smoothed.scale+(next.scale-smoothed.scale)*a,openness:smoothed.openness+(next.openness-smoothed.openness)*.2,landmarks:lm}}
   palm=smoothed;lastSeen=now;say('PALM LOCKED · RASENGAN TRACKING ACTIVE');
