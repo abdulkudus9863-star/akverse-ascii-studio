@@ -39,6 +39,7 @@ function makeRuntime(overrides = {}) {
     ["status", { textContent: "" }]
   ]);
   const rafQueue = [];
+  const cancelledFrames = [];
   let rafId = 0;
   const runtime = {
     $: (id) => els.get(id) || { value: "50", checked: false, textContent: "" },
@@ -56,11 +57,12 @@ function makeRuntime(overrides = {}) {
     paintRasterFrame: noop, rasterHasInteraction: () => false,
     performance: { now: () => 1000 },
     requestAnimationFrame: (fn) => (rafQueue.push(fn), ++rafId),
-    cancelAnimationFrame: noop,
+    cancelAnimationFrame: (id) => cancelledFrames.push(id),
     document: { createElement: () => ({ width: 0, height: 0, getContext: () => makeContext() }) },
     stop: noop, clearTouchState: noop, addTouch: noop,
     ...overrides
   };
+  runtime.cancelledFrames = cancelledFrames;
   runtime.tick = () => { const fn = rafQueue.shift(); if (fn) fn(1100); };
   return runtime;
 }
@@ -102,4 +104,19 @@ test("runtime contract rejects missing host dependencies", () => {
 test("runtime contract accepts a complete host dependency set", () => {
   const rt = makeRuntime();
   assert.doesNotThrow(() => createStudioRuntime(rt));
+});
+
+test("animated studio renderers expose cleanup for their active frame", () => {
+  for (const [name, factory] of [
+    ["classic ASCII", createClassicAsciiStudio],
+    ["neon particles", createNeonParticleStudio],
+    ["living portrait", createLivingPortraitStudio]
+  ]) {
+    const rt = makeRuntime();
+    const render = factory(rt);
+    render(4, 4, data, false);
+    assert.equal(typeof render.stop, "function", name + " should expose stop()");
+    render.stop();
+    assert.ok(rt.cancelledFrames.length > 0, name + " should cancel its pending animation frame");
+  }
 });
