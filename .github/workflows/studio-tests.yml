@@ -5,6 +5,8 @@ on:
     branches:
       - source-organization
       - creative-studio-upgrade
+      - live-camera-studio
+      - pixel-disintegration-effects
   pull_request:
     branches:
       - main
