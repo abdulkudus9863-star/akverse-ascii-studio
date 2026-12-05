@@ -328,6 +328,11 @@ body.ide-app-open{overflow:hidden!important}
 .camera-placeholder b{font-size:15px;color:#a8e9ad;letter-spacing:1px}
 #cameraVideo{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .camera-controls{padding:15px}.camera-controls h3{margin:0 0 16px}
+.camera-pixel-actions{margin-top:9px}.camera-pixel-actions button{font-size:9px;min-height:38px;padding:7px 5px}
+.camera-pixel-actions button:disabled{opacity:.4;cursor:not-allowed}
+.camera-pixel-overlay{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);pointer-events:none;z-index:4;object-fit:contain}
+.camera-pixel-dissolving{visibility:hidden!important}
+
 .camera-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.camera-actions #cameraStart{grid-column:1/-1}
 .camera-control{display:grid;gap:8px;margin-top:19px;color:#a9b9a9;font-size:10px;letter-spacing:.7px}
 .camera-control output{color:#a7f2ad}.camera-control select{width:100%;padding:9px;background:#0d160e;border:1px solid #344b36;color:#d5e6d6;font:11px ui-monospace,monospace}
@@ -364,7 +369,7 @@ body.ide-app-open{overflow:hidden!important}
  </section>
  <aside class="camera-controls">
   <h3>CAMERA CONTROLS</h3>
-  <div class="camera-actions"><button type="button" class="btn primary" id="cameraStart">▶ START CAMERA</button><button type="button" class="btn" id="cameraStop" disabled>■ STOP</button><button type="button" class="btn" id="cameraFlip">↻ FLIP</button></div>
+  <div class="camera-actions"><button type="button" class="btn primary" id="cameraStart">▶ START CAMERA</button><button type="button" class="btn" id="cameraStop" disabled>■ STOP</button><button type="button" class="btn" id="cameraFlip">↻ FLIP</button></div><div class="camera-actions camera-pixel-actions"><button type="button" class="btn" id="cameraPixelButton">▦ DISSOLVE BUTTON</button><button type="button" class="btn" id="cameraPixelPortrait" disabled>✦ DISSOLVE LIVE IMAGE</button></div>
   <label class="camera-control" for="cameraStyle">RENDER ENGINE<select id="cameraStyle"><option value="ascii">ASCII CHARACTERS</option><option value="blocks">PIXEL BLOCKS</option><option value="matrix">GREEN MATRIX</option></select></label>
   <label class="camera-control" for="cameraDensity">DETAIL LEVEL <output id="cameraDensityValue">84</output><input id="cameraDensity" type="range" min="48" max="132" value="84" step="4"></label>
   <label class="camera-check"><input id="cameraMirror" type="checkbox" checked> MIRROR FRONT CAMERA</label>
@@ -372,7 +377,7 @@ body.ide-app-open{overflow:hidden!important}
  </aside>
 </div>
 </section>
-<section id="studio" class="studio"><div class="toolbar"><button class="btn" id="back">← Choose experience</button><button class="btn" id="switch">Switch mode</button><button class="btn sound" id="sound">♫ Ambient: Off</button><span class="mode-label" id="modeName">CLASSIC ASCII</span></div><div class="animation-picker" id="animationPicker"><strong>CHOOSE ANIMATION STYLE</strong><button type="button" class="anim-btn active" data-animation="fly">✦ Fly In</button><button type="button" class="anim-btn" data-animation="spiral">◎ Spiral</button><button type="button" class="anim-btn" data-animation="scan">▤ Scan Reveal</button><button type="button" class="anim-btn" data-animation="explode">✧ Explosion Assemble</button><button type="button" class="anim-btn" data-animation="wave">≋ Wave Sweep</button></div><div class="living-controls" id="livingControls"><strong>LIVING MOTION</strong><label><input type="checkbox" id="livingBlink" checked> BLINK</label><label><input type="checkbox" id="livingBreathe" checked> BREATHE</label><label><input type="checkbox" id="livingFollow" checked> CURSOR FOLLOW</label></div><div class="brush-controls" id="brushControls"><strong>MAGIC BRUSH</strong><label>BRUSH SIZE <input id="brushSize" type="range" min="35" max="220" value="105" step="5"></label><span id="brushSizeValue">105 px</span><button type="button" id="brushClear">CLEAR REVEAL</button><span>MOVE / TOUCH TO REVEAL</span></div><div class="touch-picker" id="touchPicker"><strong>TOUCH EFFECTS</strong><button type="button" class="touch-btn active" data-touch="burst">✦ Particle Burst</button><button type="button" class="touch-btn" data-touch="ripple">◎ Ripple Wave</button><button type="button" class="touch-btn" data-touch="magnet">⌁ Magnetic Pull</button><button type="button" class="touch-btn" data-touch="shock">ϟ Electric Shockwave</button><button type="button" class="touch-btn" data-touch="trail">✧ Touch Trail</button><button type="button" class="touch-btn" data-touch="chromatic">◉ Chromatic Pulse</button><span style="font-size:10px;color:#8297b3">Tap or drag on your portrait</span></div><div class="pixel-effects-toolbar" aria-label="Pixel disintegration effects"><span class="pixel-effects-label">PIXEL EFFECTS</span><button type="button" id="pixelButtonDemo">▦ DISSOLVE BUTTON</button><button type="button" id="pixelPortraitDemo" disabled>✦ DISSOLVE PORTRAIT</button></div><div class="layout"><aside class="panel"><h3>IMAGE & CONTROLS</h3><label class="upload"><strong>＋ Upload a photo</strong><small>JPG · PNG · WEBP · up to 15 MB</small><input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label><div class="controls"><div class="control"><label>Character / particle density <output id="densityVal">55</output></label><input id="density" type="range" min="20" max="160" step="5" value="70"></div><div class="control"><label>Colour intensity <output id="colorVal">75%</output></label><input id="color" type="range" min="0" max="100" value="75"></div><div class="control"><label>Formation speed <output id="speedVal">50%</output></label><input id="speed" type="range" min="10" max="100" value="50"></div><div class="control"><label>Brightness <output id="brightVal">100%</output></label><input id="bright" type="range" min="50" max="160" value="100"></div><label class="check"><input id="invert" type="checkbox"> Invert brightness</label><label class="check"><input id="shift" type="checkbox" checked> Neon colour shift</label><div class="toolbar"><button class="btn primary" id="replay" disabled>▶ Replay animation</button><button class="btn" id="download" disabled>↓ Export PNG</button><button class="btn" id="reset">Reset</button></div></div></aside><section class="panel stage-panel"><div class="stage-head"><h3>PORTRAIT PREVIEW</h3><div style="display:flex;align-items:center;gap:10px"><span class="eyebrow" id="stageTag">ASCII ENGINE</span><button type="button" class="fullscreen-btn" id="portraitFullscreen" aria-pressed="false" aria-label="View portrait full screen">⛶ FULL SCREEN</button></div></div><div class="stage" id="stage"><div class="empty"><b>Your canvas is waiting</b>Choose a photo to begin creating your portrait.</div><canvas id="canvas" class="hidden"></canvas></div><div class="status" id="status">No image loaded · upload a photo to begin</div></section></div></section>
+<section id="studio" class="studio"><div class="toolbar"><button class="btn" id="back">← Choose experience</button><button class="btn" id="switch">Switch mode</button><button class="btn sound" id="sound">♫ Ambient: Off</button><span class="mode-label" id="modeName">CLASSIC ASCII</span></div><div class="animation-picker" id="animationPicker"><strong>CHOOSE ANIMATION STYLE</strong><button type="button" class="anim-btn active" data-animation="fly">✦ Fly In</button><button type="button" class="anim-btn" data-animation="spiral">◎ Spiral</button><button type="button" class="anim-btn" data-animation="scan">▤ Scan Reveal</button><button type="button" class="anim-btn" data-animation="explode">✧ Explosion Assemble</button><button type="button" class="anim-btn" data-animation="wave">≋ Wave Sweep</button></div><div class="living-controls" id="livingControls"><strong>LIVING MOTION</strong><label><input type="checkbox" id="livingBlink" checked> BLINK</label><label><input type="checkbox" id="livingBreathe" checked> BREATHE</label><label><input type="checkbox" id="livingFollow" checked> CURSOR FOLLOW</label></div><div class="brush-controls" id="brushControls"><strong>MAGIC BRUSH</strong><label>BRUSH SIZE <input id="brushSize" type="range" min="35" max="220" value="105" step="5"></label><span id="brushSizeValue">105 px</span><button type="button" id="brushClear">CLEAR REVEAL</button><span>MOVE / TOUCH TO REVEAL</span></div><div class="touch-picker" id="touchPicker"><strong>TOUCH EFFECTS</strong><button type="button" class="touch-btn active" data-touch="burst">✦ Particle Burst</button><button type="button" class="touch-btn" data-touch="ripple">◎ Ripple Wave</button><button type="button" class="touch-btn" data-touch="magnet">⌁ Magnetic Pull</button><button type="button" class="touch-btn" data-touch="shock">ϟ Electric Shockwave</button><button type="button" class="touch-btn" data-touch="trail">✧ Touch Trail</button><button type="button" class="touch-btn" data-touch="chromatic">◉ Chromatic Pulse</button><span style="font-size:10px;color:#8297b3">Tap or drag on your portrait</span></div><div class="layout"><aside class="panel"><h3>IMAGE & CONTROLS</h3><label class="upload"><strong>＋ Upload a photo</strong><small>JPG · PNG · WEBP · up to 15 MB</small><input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label><div class="controls"><div class="control"><label>Character / particle density <output id="densityVal">55</output></label><input id="density" type="range" min="20" max="160" step="5" value="70"></div><div class="control"><label>Colour intensity <output id="colorVal">75%</output></label><input id="color" type="range" min="0" max="100" value="75"></div><div class="control"><label>Formation speed <output id="speedVal">50%</output></label><input id="speed" type="range" min="10" max="100" value="50"></div><div class="control"><label>Brightness <output id="brightVal">100%</output></label><input id="bright" type="range" min="50" max="160" value="100"></div><label class="check"><input id="invert" type="checkbox"> Invert brightness</label><label class="check"><input id="shift" type="checkbox" checked> Neon colour shift</label><div class="toolbar"><button class="btn primary" id="replay" disabled>▶ Replay animation</button><button class="btn" id="download" disabled>↓ Export PNG</button><button class="btn" id="reset">Reset</button></div></div></aside><section class="panel stage-panel"><div class="stage-head"><h3>PORTRAIT PREVIEW</h3><div style="display:flex;align-items:center;gap:10px"><span class="eyebrow" id="stageTag">ASCII ENGINE</span><button type="button" class="fullscreen-btn" id="portraitFullscreen" aria-pressed="false" aria-label="View portrait full screen">⛶ FULL SCREEN</button></div></div><div class="stage" id="stage"><div class="empty"><b>Your canvas is waiting</b>Choose a photo to begin creating your portrait.</div><canvas id="canvas" class="hidden"></canvas></div><div class="status" id="status">No image loaded · upload a photo to begin</div></section></div></section>
 <section id="aboutPage" class="about-page" hidden>
  <header class="about-top"><div class="about-brand"><b>AK</b><span>AKVERSE <small>ASCII STUDIO</small></span></div><button type="button" class="about-back" id="aboutBack">← BACK TO STUDIO</button></header>
  <div class="about-content">
@@ -887,83 +892,63 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
  window.openAKLiveCamera=openStudio;
 })();
 </script>
+
 <script>
 (()=>{
- const button=document.getElementById('pixelButtonDemo');
- const portraitButton=document.getElementById('pixelPortraitDemo');
- const portrait=document.getElementById('canvas');
- const stage=document.getElementById('stage');
- if(!button||!portraitButton||!portrait||!stage)return;
+ const button=document.getElementById('cameraPixelButton');
+ const portraitButton=document.getElementById('cameraPixelPortrait');
+ const canvas=document.getElementById('cameraCanvas');
+ const stage=canvas?.parentElement;
+ if(!button||!portraitButton||!canvas||!stage)return;
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- let portraitBusy=false,buttonBusy=false;
- const palette=['#b9ffbf','#83f58e','#f2fff3','#a78bfa'];
- function ease(t){return 1-Math.pow(1-t,3)}
+ let buttonBusy=false,portraitBusy=false;
+ const ease=t=>1-Math.pow(1-t,3);
  function dissolveButton(){
   if(buttonBusy)return;buttonBusy=true;
   const rect=button.getBoundingClientRect(),w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));
   const snap=document.createElement('canvas');snap.width=w*2;snap.height=h*2;
   const sc=snap.getContext('2d');sc.scale(2,2);
-  const style=getComputedStyle(button),radius=parseFloat(style.borderRadius)||0;
-  sc.fillStyle=style.backgroundColor==='rgba(0, 0, 0, 0)'?'#101910':style.backgroundColor;
-  sc.beginPath();sc.roundRect(0,0,w,h,radius);sc.fill();
-  sc.strokeStyle=style.borderColor;sc.lineWidth=1;sc.stroke();
-  sc.fillStyle=style.color;sc.font=style.font;sc.textAlign='center';sc.textBaseline='middle';
-  sc.fillText(button.textContent.trim(),w/2,h/2,Math.max(10,w-12));
+  const st=getComputedStyle(button);
+  sc.fillStyle=st.backgroundColor;sc.fillRect(0,0,w,h);
+  sc.strokeStyle=st.borderColor;sc.strokeRect(.5,.5,w-1,h-1);
+  sc.fillStyle=st.color;sc.font=st.font;sc.textAlign='center';sc.textBaseline='middle';sc.fillText(button.textContent.trim(),w/2,h/2,w-8);
   const data=sc.getImageData(0,0,snap.width,snap.height).data,step=4,parts=[];
   for(let y=0;y<snap.height;y+=step)for(let x=0;x<snap.width;x+=step){
-   const i=(y*snap.width+x)*4;if(data[i+3]<80)continue;
-   parts.push({x:x/2,y:y/2,c:'rgb('+data[i]+','+data[i+1]+','+data[i+2]+')',vx:(Math.random()-.5)*5,vy:(Math.random()-.5)*5-1});
+   const i=(y*snap.width+x)*4;if(data[i+3]<70)continue;
+   parts.push({x:x/2,y:y/2,c:'rgb('+data[i]+','+data[i+1]+','+data[i+2]+')',vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6-1});
   }
-  const overlay=document.createElement('canvas');overlay.className='pixel-effect-button-canvas';overlay.width=w*2;overlay.height=h*2;
-  button.appendChild(overlay);button.style.color='transparent';button.style.borderColor='transparent';
+  const overlay=document.createElement('canvas');overlay.className='pixel-effect-button-canvas';overlay.width=w*2;overlay.height=h*2;button.appendChild(overlay);
+  button.style.color='transparent';button.style.borderColor='transparent';
   const c=overlay.getContext('2d'),start=performance.now(),duration=reduced?1:1050;
-  function frame(now){
-   const p=Math.min(1,(now-start)/duration),scatter=ease(Math.min(1,p/.72)),returning=p>.72?(p-.72)/.28:0;
-   c.clearRect(0,0,overlay.width,overlay.height);
-   for(const q of parts){
-    const x=q.x+(q.vx*scatter*24)*(1-returning),y=q.y+(q.vy*scatter*24+scatter*scatter*24)*(1-returning);
-    c.fillStyle=q.c;c.fillRect(x*2,y*2,step,step);
-   }
-   if(p<1)requestAnimationFrame(frame);else{overlay.remove();button.style.color='';button.style.borderColor='';buttonBusy=false}
-  }
+  function frame(now){const p=Math.min(1,(now-start)/duration),spread=ease(Math.min(1,p/.72)),back=p>.72?(p-.72)/.28:0;c.clearRect(0,0,overlay.width,overlay.height);
+   for(const q of parts){const x=q.x+q.vx*spread*25*(1-back),y=q.y+(q.vy*spread*25+spread*spread*22)*(1-back);c.fillStyle=q.c;c.fillRect(x*2,y*2,step,step)}
+   if(p<1)requestAnimationFrame(frame);else{overlay.remove();button.style.color='';button.style.borderColor='';buttonBusy=false}}
   requestAnimationFrame(frame);
  }
- function dissolvePortrait(){
-  if(portraitBusy||portrait.classList.contains('hidden'))return;
+ function dissolveLiveImage(){
+  if(portraitBusy||!canvas.width||!canvas.height||!document.getElementById('cameraStop')||document.getElementById('cameraStop').disabled)return;
   portraitBusy=true;portraitButton.disabled=true;
-  const rect=portrait.getBoundingClientRect(),stageRect=stage.getBoundingClientRect();
-  const overlay=document.createElement('canvas');overlay.className='pixel-effect-overlay';
-  overlay.width=portrait.width;overlay.height=portrait.height;
-  overlay.style.left=(rect.left-stageRect.left)+'px';overlay.style.top=(rect.top-stageRect.top)+'px';
-  overlay.style.width=rect.width+'px';overlay.style.height=rect.height+'px';
-  stage.appendChild(overlay);
-  const c=overlay.getContext('2d'),image=portrait.getContext('2d').getImageData(0,0,portrait.width,portrait.height);
-  const maxParts=6500,step=Math.max(3,Math.ceil(Math.sqrt(portrait.width*portrait.height/maxParts))),parts=[];
-  for(let y=0;y<portrait.height;y+=step)for(let x=0;x<portrait.width;x+=step){
-   const i=(y*portrait.width+x)*4,a=image.data[i+3];if(a<20)continue;
-   parts.push({x,y,c:'rgba('+image.data[i]+','+image.data[i+1]+','+image.data[i+2]+','+(a/255)+')',vx:(Math.random()-.5)*2.4,vy:(Math.random()-.5)*2.4-0.35});
-  }
-  portrait.style.visibility='hidden';
-  const start=performance.now(),duration=reduced?1:1750;
-  function frame(now){
-   const p=Math.min(1,(now-start)/duration),scatter=ease(Math.min(1,p/.58)),returning=p>.58?ease((p-.58)/.42):0;
-   c.clearRect(0,0,overlay.width,overlay.height);
-   for(const q of parts){
-    const dx=q.vx*Math.min(overlay.width,overlay.height)*.48*scatter*(1-returning);
-    const dy=(q.vy*Math.min(overlay.width,overlay.height)*.48*scatter+scatter*scatter*step*5)*(1-returning);
-    const x=q.x+dx*(1-returning),y=q.y+dy*(1-returning);
-    c.fillStyle=q.c;c.fillRect(x,y,step,step);
-   }
-   if(p<1)requestAnimationFrame(frame);
-   else{overlay.remove();portrait.style.visibility='';portraitBusy=false;portraitButton.disabled=false}
-  }
+  const w=canvas.width,h=canvas.height,copy=document.createElement('canvas');copy.width=w;copy.height=h;
+  copy.getContext('2d').drawImage(canvas,0,0);
+  const data=copy.getContext('2d').getImageData(0,0,w,h).data;
+  const overlay=document.createElement('canvas');overlay.className='camera-pixel-overlay';overlay.width=w;overlay.height=h;
+  stage.appendChild(overlay);canvas.classList.add('camera-pixel-dissolving');
+  const c=overlay.getContext('2d'),step=Math.max(3,Math.ceil(Math.sqrt(w*h/5500))),parts=[];
+  for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){const i=(y*w+x)*4,a=data[i+3];if(a<10)continue;parts.push({x,y,c:'rgba('+data[i]+','+data[i+1]+','+data[i+2]+','+(a/255)+')',vx:(Math.random()-.5)*2.5,vy:(Math.random()-.5)*2.5-.35})}
+  const start=performance.now(),duration=reduced?1:1450;
+  function frame(now){const p=Math.min(1,(now-start)/duration),spread=ease(Math.min(1,p/.64)),back=p>.64?ease((p-.64)/.36):0;c.clearRect(0,0,w,h);
+   for(const q of parts){const factor=spread*(1-back),x=q.x+q.vx*Math.min(w,h)*.45*factor,y=q.y+(q.vy*Math.min(w,h)*.45*spread+spread*spread*step*4)*(1-back);c.fillStyle=q.c;c.fillRect(x,y,step,step)}
+   if(p<1)requestAnimationFrame(frame);else{overlay.remove();canvas.classList.remove('camera-pixel-dissolving');portraitBusy=false;portraitButton.disabled=false}}
   requestAnimationFrame(frame);
  }
  button.addEventListener('click',dissolveButton);
- portraitButton.addEventListener('click',dissolvePortrait);
- const observer=new MutationObserver(()=>{portraitButton.disabled=portrait.classList.contains('hidden')||portraitBusy});
- observer.observe(portrait,{attributes:true,attributeFilter:['class']});
- portraitButton.disabled=portrait.classList.contains('hidden');
+ portraitButton.addEventListener('click',dissolveLiveImage);
+ const start=document.getElementById('cameraStart'),stop=document.getElementById('cameraStop');
+ function sync(){portraitButton.disabled=!!stop.disabled||portraitBusy}
+ new MutationObserver(sync).observe(stop,{attributes:true,attributeFilter:['disabled']});
+ start.addEventListener('click',()=>setTimeout(sync,300));
+ stop.addEventListener('click',sync);
+ sync();
 })();
 </script>
 </body></html>
