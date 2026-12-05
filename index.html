@@ -293,6 +293,18 @@ body{background:#050706!important;color:#dce9df;font-family:ui-monospace,SFMono-
 #studio .stage{background:#030504;border-color:#294532}
 #studio .status{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#9db6a3}
 @media(max-width:760px){.mode-card{min-height:230px!important}.hero{padding-top:26px}}
+</style><style id="akverse-open-app-visible-fix">
+/* Keep both execution actions visible, including narrow phone screens. */
+.ide-breadcrumb{height:auto!important;min-height:42px!important;flex-wrap:wrap!important;row-gap:8px!important;padding:9px 12px!important}
+.ide-editor-actions{display:flex!important;flex:1 0 100%!important;width:100%!important;min-width:0!important;margin:0!important;gap:8px!important;overflow:visible!important}
+.ide-editor-actions .code-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;visibility:visible!important;opacity:1!important;flex:1 1 0!important;min-width:0!important;min-height:38px!important;white-space:nowrap!important;padding:8px 7px!important;font-size:11px!important}
+.ide-editor-actions #runSource{order:1!important}
+.ide-editor-actions #ideOpenApp{display:inline-flex!important;order:2!important;background:#174321!important;border:1px solid #69d67a!important;color:#d8ffdc!important;font-weight:800!important}
+@media(max-width:650px){
+ .ide-breadcrumb{align-items:center!important}
+ .ide-editor-actions{display:grid!important;grid-template-columns:1fr 1fr!important}
+ .ide-editor-actions #runSource,.ide-editor-actions #ideOpenApp{width:100%!important}
+}
 </style><style id="akverse-fullscreen-studio">
 #ideAppOverlay{position:fixed;inset:0;z-index:100000;background:#050807;display:none;overflow:hidden;isolation:isolate}
 #ideAppOverlay.active{display:block}
