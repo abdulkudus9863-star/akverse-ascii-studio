@@ -991,7 +991,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
  if(!video||!canvas||!start||!stop||!toggle||!status||!modeButtons.length)return;
  const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/hands/',SEG_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/';
  let hands=null,segmentation=null,handLoader=null,segLoader=null,active=false,busy=false,lastSend=0,lastSegSend=0,raf=0;
- let detected=[],previous=new Map(),lastOpen=new Set(),lastFist=new Set(),lastDistance=null,lastBurst=0,attractor=null;
+ let detected=[],previous=new Map(),lastOpen=new Set(),lastFist=new Set(),lastPinch=new Set(),lastDistance=null,lastBurst=0,attractor=null;
  let particles=[],effectMode='explosion',personPresent=true,vanishState='visible',vanishStarted=0,vanishParticles=[],lastMaskCheck=0;
  const sample=document.createElement('canvas'),sampleCtx=sample.getContext('2d',{willReadFrequently:true});
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>1-Math.pow(1-t,3);
@@ -1037,10 +1037,10 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
  function onResults(results){
   if(!active)return;
   detected=(results.multiHandLandmarks||[]).slice(0,2).map(handData);
-  const now=performance.now(),openNow=new Set(),fistNow=new Set();
+  const now=performance.now(),openNow=new Set(),fistNow=new Set(),pinchNow=new Set();
   for(const hand of detected){
    const pt=screenPoint(hand),x=pt.x,y=pt.y,prev=previous.get(hand.id);
-   if(hand.open)openNow.add(hand.id);if(hand.fist)fistNow.add(hand.id);
+   if(hand.open)openNow.add(hand.id);if(hand.fist)fistNow.add(hand.id);if(hand.pinch)pinchNow.add(hand.id);
    if(prev){
     const dx=x-prev.x,dy=y-prev.y,velocity=Math.hypot(dx,dy);
     if((effectMode==='trail'||effectMode==='touch'||effectMode==='spark')&&auto.checked&&velocity>.003){
@@ -1059,7 +1059,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
    if(effectMode==='magnet'&&auto.checked&&hand.pinch){
     const pinchPoint={x:(hand.landmarks[4].x+hand.landmarks[8].x)*.5,y:(hand.landmarks[4].y+hand.landmarks[8].y)*.5};
     attractor={x:($('cameraMirror').checked?1-pinchPoint.x:pinchPoint.x)*canvas.width,y:pinchPoint.y*canvas.height};
-    if(!lastFist.has(hand.id))captureFragments(attractor.x,attractor.y,650,.65);
+    if(!lastPinch.has(hand.id))captureFragments(attractor.x,attractor.y,650,.65);
    }
    if(effectMode==='ripple'&&auto.checked&&hand.open&&!lastOpen.has(hand.id)&&now-lastBurst>450){
     captureFragments(x*canvas.width,y*canvas.height,920,1.25);lastBurst=now;
@@ -1077,7 +1077,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
    lastDistance=sep;
   }else lastDistance=null;
   if(!['gravity','dual','magnet'].includes(effectMode))attractor=null;
-  lastOpen=openNow;lastFist=fistNow;
+  lastOpen=openNow;lastFist=fistNow;lastPinch=pinchNow;
   const count=detected.length;
   setStatus('ready',count?'HAND TRACKING · '+count+' HAND'+(count===1?'':'S')+' · '+effectMode.toUpperCase()+' ACTIVE':'HAND TRACKING · READY · SHOW YOUR HAND');
  }
@@ -1177,7 +1177,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
   else{vanishState='visible';vanishParticles=[];personPresent=true;setStatus('ready','EFFECT SELECTED · '+mode.toUpperCase()+' · SHOW YOUR HAND')}
  }
  function stopTracking(){
-  active=false;detected=[];previous.clear();particles=[];vanishParticles=[];vanishState='visible';lastOpen.clear();lastFist.clear();lastDistance=null;attractor=null;
+  active=false;detected=[];previous.clear();particles=[];vanishParticles=[];vanishState='visible';lastOpen.clear();lastFist.clear();lastPinch.clear();lastDistance=null;attractor=null;
   if(raf)cancelAnimationFrame(raf);raf=0;
   if(hands){try{hands.close()}catch{}hands=null}
   if(segmentation){try{segmentation.close()}catch{}segmentation=null}
