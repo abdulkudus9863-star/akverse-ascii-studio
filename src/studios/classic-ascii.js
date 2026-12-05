@@ -1,7 +1,8 @@
 /* Studio renderer; dependencies are injected through runtime. */
 export function createClassicAsciiStudio(runtime) {
   if (!runtime || typeof runtime !== "object") throw new TypeError("A runtime dependency object is required.");
-  const { $, ctx, lum, raf, img, source, canvas, mode, animation, frame, touchEvents, touchTrail, activePointer, addTouch, stop, clearTouchState, requestFrame, cancelFrame } = runtime;
+  const { $, ctx, lum, img, mode, animation, frame, touchEvents, touchTrail, activePointer, addTouch, stop, clearTouchState, requestFrame, cancelFrame, chars, motionPoint, magnetPoint, paintTouch, warpPortraitPixels, animationLabel, frameGap, animationStyle, easeOut, livingPointer, brushRadius, paintRasterFrame, rasterHasInteraction, document, performance, requestAnimationFrame, cancelAnimationFrame } = runtime;
+  let raf = runtime.raf || 0;
   function ascii(cols,rows,data,animate){
 const w=$('canvas').width,h=$('canvas').height,cw=w/cols,ch=h/rows,total=cols*rows;
 ctx.textBaseline='top';ctx.font=Math.max(5,ch*1.08)+'px ui-monospace,monospace';
