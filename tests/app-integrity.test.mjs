@@ -48,7 +48,7 @@ test("local image upload restrictions remain intact", () => {
 });
 
 test("service worker cache version is advanced for installed clients", () => {
-  assert.match(serviceWorker, /akverse-ascii-studio-v32/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v33/);
 });
 
 test("selected studio Run opens a side-by-side live preview", () => {
