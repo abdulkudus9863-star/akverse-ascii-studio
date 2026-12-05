@@ -407,6 +407,10 @@ body.ide-app-open{overflow:hidden!important}
     <button type="button" class="camera-effect-btn" data-camera-effect="gravity" aria-pressed="false"><b>03</b><span>PIXEL GRAVITY<small>Pixels gather at your fist</small></span></button>
     <button type="button" class="camera-effect-btn" data-camera-effect="dual" aria-pressed="false"><b>04</b><span>DUAL-HAND CONTROL<small>Two hands expand and contract</small></span></button>
     <button type="button" class="camera-effect-btn" data-camera-effect="vanish" aria-pressed="false"><b>05</b><span>PIXEL VANISH<small>Leave view to dissolve; return to rebuild</small></span></button>
+    <button type="button" class="camera-effect-btn" data-camera-effect="touch" aria-pressed="false"><b>06</b><span>TOUCH TRAIL<small>Index fingertip paints a flowing pixel trail</small></span></button>
+    <button type="button" class="camera-effect-btn" data-camera-effect="magnet" aria-pressed="false"><b>07</b><span>PINCH MAGNET<small>Pinch to pull image fragments to your fingers</small></span></button>
+    <button type="button" class="camera-effect-btn" data-camera-effect="ripple" aria-pressed="false"><b>08</b><span>PALM RIPPLE<small>Open your palm to send a pixel shockwave</small></span></button>
+    <button type="button" class="camera-effect-btn" data-camera-effect="spark" aria-pressed="false"><b>09</b><span>FINGER SPARKS<small>Quick finger movements release image sparks</small></span></button>
    </div>
    <label class="camera-hand-check camera-auto-check"><input id="cameraAutoEffects" type="checkbox" checked> AUTOMATIC GESTURE TRIGGERS</label>
   </div>
@@ -1020,12 +1024,12 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
    particles.push({x:q.x,y:q.y,ox:q.x,oy:q.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,c:q.c,size:Math.max(2,step*.8),life:48+Math.random()*38,mode:'burst'});
   }
  }
- function spawnTrail(x,y,dx,dy){
+ function spawnTrail(x,y,dx,dy,amount=34){
   if(!canvas.width)return;
   const w=canvas.width,h=canvas.height,step=9,sx=Math.max(0,Math.min(w-1,Math.round(x*w))),sy=Math.max(0,Math.min(h-1,Math.round(y*h)));
   sample.width=Math.max(1,Math.ceil(w/step));sample.height=Math.max(1,Math.ceil(h/step));sampleCtx.drawImage(canvas,0,0,sample.width,sample.height);
   const data=sampleCtx.getImageData(0,0,sample.width,sample.height).data,cx=Math.floor(sx/step),cy=Math.floor(sy/step);
-  for(let i=0;i<34&&particles.length<2200;i++){
+  for(let i=0;i<amount&&particles.length<2200;i++){
    const px=clamp(cx+Math.round((Math.random()-.5)*12),0,sample.width-1),py=clamp(cy+Math.round((Math.random()-.5)*12),0,sample.height-1),at=(py*sample.width+px)*4;
    particles.push({x:px*step,y:py*step,ox:px*step,oy:py*step,vx:dx*canvas.width*.09+(Math.random()-.5)*2,vy:dy*canvas.height*.09+(Math.random()-.5)*2,c:'rgb('+data[at]+','+data[at+1]+','+data[at+2]+')',size:step,life:36+Math.random()*20,mode:'trail'});
   }
@@ -1039,13 +1043,27 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
    if(hand.open)openNow.add(hand.id);if(hand.fist)fistNow.add(hand.id);
    if(prev){
     const dx=x-prev.x,dy=y-prev.y,velocity=Math.hypot(dx,dy);
-    if(effectMode==='trail'&&auto.checked&&velocity>.004)spawnTrail(x,y,dx,dy);
+    if((effectMode==='trail'||effectMode==='touch'||effectMode==='spark')&&auto.checked&&velocity>.003){
+     const tip=hand.landmarks[8],tx=$('cameraMirror').checked?1-tip.x:tip.x,ty=tip.y;
+     if(effectMode==='trail')spawnTrail(x,y,dx,dy,34);
+     if(effectMode==='touch')spawnTrail(tx,ty,prev.tip?tx-prev.tip.x:dx,prev.tip?ty-prev.tip.y:dy,42);
+     if(effectMode==='spark'&&velocity>.008)spawnTrail(tx,ty,dx*1.8,dy*1.8,16);
+    }
     if(effectMode==='explosion'&&auto.checked&&hand.open&&velocity>.025&&now-lastBurst>900){captureFragments(x*canvas.width,y*canvas.height,760,1.45);lastBurst=now}
    }
-   previous.set(hand.id,{x,y});
+   const indexTip=hand.landmarks[8],tipPoint={x:$('cameraMirror').checked?1-indexTip.x:indexTip.x,y:indexTip.y};
+   previous.set(hand.id,{x,y,tip:tipPoint});
    if(effectMode==='explosion'&&auto.checked&&hand.open&&!lastOpen.has(hand.id)&&now-lastBurst>650){captureFragments(x*canvas.width,y*canvas.height,760,1.5);lastBurst=now}
    if(effectMode==='gravity'&&hand.fist){attractor={x:x*canvas.width,y:y*canvas.height};if(auto.checked&&!lastFist.has(hand.id)){captureFragments(attractor.x,attractor.y,850,.55);for(const p of particles){p.vx+=(attractor.x-p.x)*.025;p.vy+=(attractor.y-p.y)*.025}}}
    if(effectMode==='trail'&&auto.checked&&hand.pinch)spawnTrail(x,y,0,0);
+   if(effectMode==='magnet'&&auto.checked&&hand.pinch){
+    const pinchPoint={x:(hand.landmarks[4].x+hand.landmarks[8].x)*.5,y:(hand.landmarks[4].y+hand.landmarks[8].y)*.5};
+    attractor={x:($('cameraMirror').checked?1-pinchPoint.x:pinchPoint.x)*canvas.width,y:pinchPoint.y*canvas.height};
+    if(!lastFist.has(hand.id))captureFragments(attractor.x,attractor.y,650,.65);
+   }
+   if(effectMode==='ripple'&&auto.checked&&hand.open&&!lastOpen.has(hand.id)&&now-lastBurst>450){
+    captureFragments(x*canvas.width,y*canvas.height,920,1.25);lastBurst=now;
+   }
   }
   for(const key of [...previous.keys()])if(!detected.some(hand=>hand.id===key))previous.delete(key);
   if(effectMode==='dual'&&detected.length===2){
@@ -1058,7 +1076,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
    }
    lastDistance=sep;
   }else lastDistance=null;
-  if(effectMode!=='gravity'&&effectMode!=='dual')attractor=null;
+  if(!['gravity','dual','magnet'].includes(effectMode))attractor=null;
   lastOpen=openNow;lastFist=fistNow;
   const count=detected.length;
   setStatus('ready',count?'HAND TRACKING · '+count+' HAND'+(count===1?'':'S')+' · '+effectMode.toUpperCase()+' ACTIVE':'HAND TRACKING · READY · SHOW YOUR HAND');
@@ -1119,6 +1137,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
    const p=particles[i];
    if(effectMode==='gravity'&&attractor){p.vx+=(attractor.x-p.x)*.008;p.vy+=(attractor.y-p.y)*.008}
    if(effectMode==='dual'&&attractor){p.vx+=(attractor.x-p.x)*.004;p.vy+=(attractor.y-p.y)*.004}
+   if(effectMode==='magnet'&&attractor){p.vx+=(attractor.x-p.x)*.012;p.vy+=(attractor.y-p.y)*.012}
    p.x+=p.vx;p.y+=p.vy;p.vx*=.972;p.vy=p.vy*.972+.018;p.life--;
    if(p.life<=0){particles.splice(i,1);continue}
    ctx.globalAlpha=clamp(p.life/45,0,1);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.size,p.size);
