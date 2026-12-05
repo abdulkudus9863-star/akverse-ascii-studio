@@ -10,7 +10,7 @@
  const density=$('pmDensity'),densityOut=$('pmDensityOut'),flow=$('pmFlow'),flowOut=$('pmFlowOut'),size=$('pmSize'),sizeOut=$('pmSizeOut');
  const shapes=['lilies','dragon','butterfly','tree'],labels={lilies:'PINK LILIES',dragon:'RED DRAGON',butterfly:'BLUE BUTTERFLY',tree:'LIVING TREE'};
  const palettes={lilies:[[1,.27,.63],[1,.66,.84],[1,.9,.97],[.24,.8,.57]],dragon:[[1,.13,.16],[.9,.28,.13],[1,.57,.22],[.62,.07,.13]],butterfly:[[.1,.56,1],[.25,.83,1],[.55,.38,1],[.08,.18,.65]],tree:[[.16,.72,.38],[.35,.9,.4],[.1,.48,.27],[.48,.29,.14]]};
- let THREE=null,renderer=null,scene=null,camera=null,points=null,material=null,geometry=null,handTracker=null,stream=null,active=false,busy=false,raf=0,lastDetect=0,lastAuto=0,lastSwipe=0,lastHand=0,handForce=0,handMode=0,handPos=new Float32Array([0,0,0]),handsSeen=0,pointCount=0,currentShape=0,morphing=null,autoTimer=0,frameTime=0;
+ let THREE=null,renderer=null,scene=null,camera=null,points=null,material=null,geometry=null,handTracker=null,stream=null,active=false,busy=false,raf=0,lastDetect=0,lastAuto=0,lastSwipe=0,lastHand=0,handForce=0,handMode=0,scatterPulse=0,lastFist=false,cloudScale=1,handPos=new Float32Array([0,0,0]),handsSeen=0,pointCount=0,currentShape=0,morphing=null,autoTimer=0,frameTime=0;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
  function say(t){status.textContent=t}
  function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=resolve;s.onerror=()=>reject(new Error('Could not load '+src));document.head.appendChild(s)})}
@@ -81,10 +81,10 @@
   return {pos,col,role};
  }
  function makeMaterial(){
-  return new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:{value:0},uMorph:{value:1},uPoint:{value:Number(size.value)},uFlow:{value:Number(flow.value)/100},uHand:{value:new THREE.Vector3(0,0,0)},uForce:{value:0},uMode:{value:0},uScatter:{value:0},uPixelRatio:{value:Math.min(devicePixelRatio||1,1.5)},uFromForm:{value:0},uToForm:{value:0}},
-  vertexShader:`attribute vec3 target;attribute vec3 tint;attribute vec3 targetTint;attribute float motionPart;attribute float targetMotionPart;uniform float uTime,uMorph,uPoint,uFlow,uForce,uMode,uScatter,uPixelRatio,uFromForm,uToForm;uniform vec3 uHand;varying vec3 vColor;varying float vAlpha;
+  return new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:{value:0},uMorph:{value:1},uPoint:{value:Number(size.value)},uFlow:{value:Number(flow.value)/100},uHand:{value:new THREE.Vector3(0,0,0)},uForce:{value:0},uMode:{value:0},uScatter:{value:0},uPixelRatio:{value:Math.min(devicePixelRatio||1,1.5)},uFromForm:{value:0},uToForm:{value:0},uScale:{value:1}},
+  vertexShader:`attribute vec3 target;attribute vec3 tint;attribute vec3 targetTint;attribute float motionPart;attribute float targetMotionPart;uniform float uTime,uMorph,uPoint,uFlow,uForce,uMode,uScatter,uPixelRatio,uFromForm,uToForm,uScale;uniform vec3 uHand;varying vec3 vColor;varying float vAlpha;
   void main(){vec3 p=mix(position,target,uMorph);float form=mix(uFromForm,uToForm,uMorph);float part=mix(motionPart,targetMotionPart,uMorph);float n=sin(p.x*5.1+uTime*.7)*cos(p.y*4.2-uTime*.55)+sin(p.z*7.0+uTime*.42);p+=vec3(n*.024,n*.029,n*.032)*uFlow;\n  if(form>.5&&form<1.5&&part>.5&&part<1.5){float flap=sin(uTime*5.2)*.22;p.y+=part*flap*(abs(p.x)+.2);p.z+=part*cos(uTime*5.2)*.16;}\n  if(form>1.5&&form<2.5&&part>1.5){float wing=sin(uTime*6.0)*.20;p.x*=1.0+wing;p.z+=cos(uTime*6.0)*.08;}
-  vec3 d=p-uHand;float dist=length(d);float influence=exp(-dist*dist*3.6)*uForce;vec3 dir=normalize(d+vec3(.0001));if(uMode<.5)p+=dir*influence*.52;else p-=dir*influence*.42;
+  p*=uScale;vec3 d=p-uHand;float dist=length(d);float influence=exp(-dist*dist*3.6)*uForce;vec3 dir=normalize(d+vec3(.0001));if(uMode<.5)p+=dir*influence*.52;else p-=dir*influence*.42;
   float swirl=sin(uTime*2.1+dist*8.0)*influence*.08;p+=vec3(-d.y,d.x,swirl)*swirl;
   p+=normalize(p+vec3(.001))*uScatter*.42*sin(uTime*2.5+position.x*13.0);
   vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(uPoint*uPixelRatio*(1.0+2.0/ max(1.0,-mv.z)),1.0,9.0);vColor=mix(tint,targetTint,uMorph);vAlpha=clamp(1.0+influence*.25,0.0,1.0);}`,
@@ -111,17 +111,17 @@
  function finishMorph(now){if(!morphing)return;const t=clamp((now-morphing.start)/morphing.duration,0,1),e=t*t*(3-2*t);material.uniforms.uMorph.value=e;if(t>=1){geometry.getAttribute('position').array.set(geometry.getAttribute('target').array);geometry.getAttribute('position').needsUpdate=true;geometry.getAttribute('tint').array.set(geometry.getAttribute('targetTint').array);geometry.getAttribute('tint').needsUpdate=true;geometry.getAttribute('motionPart').array.set(geometry.getAttribute('targetMotionPart').array);geometry.getAttribute('motionPart').needsUpdate=true;material.uniforms.uFromForm.value=currentShape;material.uniforms.uToForm.value=currentShape;material.uniforms.uMorph.value=1;morphing=null;say('FORMED · '+labels[shapes[currentShape]])}}
  function onHandResults(res){
   const lm=res.multiHandLandmarks||[];handsSeen=lm.length;
-  if(!lm.length){handForce*=.86;handMode=0;if(performance.now()-lastHand>900)say('SHOW YOUR HAND INSIDE THE BOX');return}
+  if(!lm.length){handForce*=.82;handMode=0;lastFist=false;cloudScale+=(1-cloudScale)*.12;if(performance.now()-lastHand>900)say('SHOW YOUR HAND INSIDE THE BOX');return}
   const hand=lm[0],palm=hand[9],thumb=hand[4],index=hand[8],wrist=hand[0],pinch=Math.hypot(thumb.x-index.x,thumb.y-index.y)<.065;
   const open=[8,12,16,20].every(i=>Math.hypot(hand[i].x-wrist.x,hand[i].y-wrist.y)>.19);
   const fist=[8,12,16,20].every(i=>Math.hypot(hand[i].x-wrist.x,hand[i].y-wrist.y)<.16);
   const nx=(.5-palm.x)*2.35,ny=(.5-palm.y)*1.7;
   handPos[0]=clamp(nx,-1.3,1.3);handPos[1]=clamp(ny,-1,1);handPos[2]=0;
-  handMode=pinch?1:0;handForce=clamp(handForce+.18,.0,1);
+  handMode=pinch?1:0;handForce+=(1-handForce)*.34;if(fist&&!lastFist)scatterPulse=1;lastFist=fist;
   const now=performance.now(),vx=hand.x-(onHandResults.prevX??hand.x);onHandResults.prevX=hand.x;
   if(Math.abs(vx)>.105&&now-lastSwipe>1450){lastSwipe=now;morphTo(shapes[(currentShape+1)%shapes.length]);}
   if(open)say('OPEN PALM · PUSH PARTICLES');else if(pinch)say('PINCH · PULL PARTICLES');else if(fist)say('FIST · PARTICLE BURST');else say(handsSeen>1?'TWO HANDS · SHAPE THE CLOUD':'HAND FIELD · MOVE TO INTERACT');
-  if(handsSeen>1){const second=lm[1][9],span=Math.hypot(second.x-palm.x,second.y-palm.y);material.uniforms.uScatter.value=clamp((span-.12)*1.8,0,.8)}else material.uniforms.uScatter.value=fist?.65:0;
+  if(handsSeen>1){const second=lm[1][9],span=Math.hypot(second.x-palm.x,second.y-palm.y);cloudScale=clamp(.78+span*1.35,.9,1.38)}else cloudScale+=(1-cloudScale)*.12;
   material.uniforms.uMode.value=handMode;lastHand=now;
  }
  async function initHands(){
@@ -129,7 +129,7 @@
   handTracker.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.55,minTrackingConfidence:.5});handTracker.onResults(onHandResults);
  }
  function draw(now){
-  if(!renderer)return;const t=now*.001;material.uniforms.uTime.value=t;material.uniforms.uHand.value.set(handPos[0],handPos[1],handPos[2]);material.uniforms.uForce.value=handForce;material.uniforms.uFlow.value=Number(flow.value)/100;material.uniforms.uPoint.value=Number(size.value);finishMorph(now);
+  if(!renderer)return;const t=now*.001;material.uniforms.uTime.value=t;material.uniforms.uHand.value.set(handPos[0],handPos[1],handPos[2]);material.uniforms.uForce.value=handForce;scatterPulse*=.94;material.uniforms.uScatter.value=scatterPulse;material.uniforms.uScale.value=cloudScale;material.uniforms.uFlow.value=Number(flow.value)/100;material.uniforms.uPoint.value=Number(size.value);finishMorph(now);
   if(active&&autoToggle.checked&&!morphing&&now-lastAuto>Number(autoTimer||9000)){lastAuto=now;morphTo(shapes[(currentShape+1)%shapes.length])}
   renderer.render(scene,camera);
  }
@@ -140,14 +140,14 @@
    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}},audio:false});video.srcObject=stream;await video.play();active=true;stage.classList.add('running');stopBtn.disabled=false;lastAuto=performance.now();say('CAMERA ACTIVE · SHOW YOUR HAND');loop()
   }catch(e){say('START FAILED · '+e.message);startBtn.disabled=false;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;handTracker?.close();handTracker=null}
  }
- function stopCamera(){active=false;if(raf)cancelAnimationFrame(raf);raf=0;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;handTracker?.close();handTracker=null;handForce=0;handsSeen=0;onHandResults.prevX=null;stage.classList.remove('running');stopBtn.disabled=true;startBtn.disabled=false;say('CAMERA OFF · READY');if(renderer)draw(performance.now())}
+ function stopCamera(){active=false;if(raf)cancelAnimationFrame(raf);raf=0;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;handTracker?.close();handTracker=null;handForce=0;scatterPulse=0;lastFist=false;cloudScale=1;handsSeen=0;onHandResults.prevX=null;stage.classList.remove('running');stopBtn.disabled=true;startBtn.disabled=false;say('CAMERA OFF · READY');if(renderer)draw(performance.now())}
  function leave(){stopCamera();root.classList.remove('active');$('home').style.setProperty('display','block','important');document.body.classList.remove('particle-morph-open')}
  window.openAKParticleMorph=()=>{stopCamera();$('home').style.display='none';$('studio').classList.remove('active');for(const id of ['liveCameraStudio','arCreativeStudio','airDrawStudio','handFrameStudio','rasenganStudio'])$(id)?.classList.remove('active');root.classList.add('active');document.body.classList.add('particle-morph-open');say('READY · START CAMERA TO BEGIN')};
  // Keep studio navigation mutually exclusive when switching away from this engine.
  for(const name of ['openAKLiveCamera','openAKARStudio','openAKAirDraw','openAKHandFrame','openAKRasengan','openAKStudio']){const original=window[name];if(typeof original==='function'&&!original.__pmWrapped){const wrapped=function(){stopCamera();root.classList.remove('active');document.body.classList.remove('particle-morph-open');return original.apply(this,arguments)};wrapped.__pmWrapped=true;window[name]=wrapped}}
  $('pmBack').addEventListener('click',leave);startBtn.addEventListener('click',startCamera);stopBtn.addEventListener('click',stopCamera);
  shapeSelect.addEventListener('change',()=>morphTo(shapeSelect.value));autoToggle.addEventListener('change',()=>say(autoToggle.checked?'AUTO MORPH · ON':'MANUAL MORPH · SELECT A SHAPE'));
- density.addEventListener('input',()=>{const n=Number(density.value);densityOut.textContent=n.toLocaleString();if(!geometry)return;const old=pointCount;pointCount=n;const p=sampleShape(shapes[currentShape],n);geometry.setAttribute('position',new THREE.BufferAttribute(p.pos.slice(),3));geometry.setAttribute('target',new THREE.BufferAttribute(p.pos.slice(),3));geometry.setAttribute('tint',new THREE.BufferAttribute(p.col.slice(),3));geometry.setAttribute('targetTint',new THREE.BufferAttribute(p.col.slice(),3));geometry.setAttribute('motionPart',new THREE.BufferAttribute(p.role.slice(),1));geometry.setAttribute('targetMotionPart',new THREE.BufferAttribute(p.role.slice(),1));material.uniforms.uFromForm.value=currentShape;material.uniforms.uToForm.value=currentShape;material.uniforms.uMorph.value=1;morphing=null});
+ density.addEventListener('input',()=>{const n=Number(density.value);densityOut.textContent=n.toLocaleString();if(!geometry)return;pointCount=n;const p=sampleShape(shapes[currentShape],n);geometry.setAttribute('position',new THREE.BufferAttribute(p.pos.slice(),3));geometry.setAttribute('target',new THREE.BufferAttribute(p.pos.slice(),3));geometry.setAttribute('tint',new THREE.BufferAttribute(p.col.slice(),3));geometry.setAttribute('targetTint',new THREE.BufferAttribute(p.col.slice(),3));geometry.setAttribute('motionPart',new THREE.BufferAttribute(p.role.slice(),1));geometry.setAttribute('targetMotionPart',new THREE.BufferAttribute(p.role.slice(),1));material.uniforms.uFromForm.value=currentShape;material.uniforms.uToForm.value=currentShape;material.uniforms.uMorph.value=1;morphing=null});
  flow.addEventListener('input',()=>flowOut.textContent=flow.value+'%');size.addEventListener('input',()=>sizeOut.textContent=size.value+' PX');
  const ro=new ResizeObserver(resize);ro.observe(stage);window.addEventListener('pagehide',stopCamera);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera()});
 })();
