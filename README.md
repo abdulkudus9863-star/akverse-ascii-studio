@@ -50,3 +50,7 @@ The `source-organization` branch contains a reviewable source layout under `src/
 The renderer factories now receive an explicit host-runtime object. The shared contract lives at `src/runtime/create-studio-runtime.js` and validates the core DOM, canvas, image, animation, and touch helpers before renderer construction. Raster rendering and Magic Brush state are passed through the runtime object.
 
 The current checks cover JavaScript parsing and factory construction with a mock runtime. They do **not** yet prove pixel output, animation timing, touch interactions, or production integration. The modular files remain a development refactor; the self-contained root `index.html` is still the application entry point and remains unchanged. Do not switch production to these modules until browser-level parity tests pass.
+
+## Live Camera Studio hand effects
+
+Live Camera Studio can optionally load MediaPipe Hands after the user starts the camera. Hand landmarks are processed in the browser and support up to two hands. Open-palm gestures and hand movement trigger pixel bursts/trails; two-hand separation triggers a larger burst. The camera feed is not uploaded by the hand-tracking feature. The hand-tracking library and its model are loaded from jsDelivr at runtime, so hand effects require an internet connection; the camera renderer continues to work if that dependency is unavailable.
