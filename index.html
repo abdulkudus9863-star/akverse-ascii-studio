@@ -1171,7 +1171,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
   if(active)raf=requestAnimationFrame(trackFrame);
  }
  function selectEffect(mode){
-  effectMode=mode;particles=[];attractor=null;lastDistance=null;previous.clear();lastOpen.clear();lastFist.clear();
+  effectMode=mode;particles=[];attractor=null;lastDistance=null;previous.clear();lastOpen.clear();lastFist.clear();lastPinch.clear();
   modeButtons.forEach(b=>{const on=b.dataset.cameraEffect===mode;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});
   if(mode==='vanish'){if(active)initSegmentation();setStatus('loading','PIXEL VANISH · CHECKING PERSON PRESENCE…')}
   else{vanishState='visible';vanishParticles=[];personPresent=true;setStatus('ready','EFFECT SELECTED · '+mode.toUpperCase()+' · SHOW YOUR HAND')}
