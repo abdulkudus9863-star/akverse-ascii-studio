@@ -22,5 +22,9 @@ ctx.globalAlpha=1;ctx.fillStyle='rgba(69,221,255,.035)';ctx.fillRect(0,(time*.04
 function step(time){if(time-last<frameGap){raf=requestAnimationFrame(step);return}last=time;paint(time);if(!formed&&(time-started>=duration)){formed=true;$('status').textContent='Classic ASCII · '+animationLabel()+' complete · '+cols+' × '+rows+' characters'}raf=requestAnimationFrame(step)}
 if(animate)raf=requestAnimationFrame(step);else{paint(started+duration);raf=requestAnimationFrame(step)}
 }
+  ascii.stop = () => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  };
   return ascii;
 }
