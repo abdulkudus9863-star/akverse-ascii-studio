@@ -80,6 +80,18 @@ test("RUN launches only the selected studio instead of the studio gallery", () =
   assert.match(html, /if\(switcher\)switcher\.style\.display="none"/);
 });
 
+test("studio cards always leave Code Workspace before opening a studio", () => {
+  assert.match(html, /function enter\(m\)\{mode=m;document\.body\.classList\.remove\('code-workspace'\)/);
+  assert.match(html, /window\.openAKStudio=enter/);
+});
+
+test("RUN preview hides the gallery and Code Workspace", () => {
+  assert.match(html, /akverse-studio-preview-isolation/);
+  assert.match(html, /#codeExplorer,\.ide-shell,\.footer\{display:none!important\}/);
+  assert.match(html, /code\.style\.setProperty\("display","none","important"\)/);
+  assert.match(html, /studio\.style\.setProperty\("display","block","important"\)/);
+});
+
 test("selected studio runner emits a valid closing script tag and launches immediately", () => {
   assert.ok(html.includes(String.raw`<\/scr'+'ipt>`));
   assert.ok(!html.includes(String.raw`<\\/scr'+'ipt>`));
