@@ -339,6 +339,15 @@ body.ide-app-open{overflow:hidden!important}
 .camera-control input[type=range]{width:100%;accent-color:#91d997}.camera-check{display:flex;align-items:center;gap:8px;margin-top:17px;color:#b8c8b8;font-size:10px}.camera-check input{accent-color:#91d997}
 .camera-privacy{margin:20px 0 0;padding-top:12px;border-top:1px solid #263628;color:#7f947f;font-size:10px;line-height:1.7}
 @media(max-width:760px){.camera-layout{grid-template-columns:1fr}.camera-stage{min-height:240px}.camera-controls{padding:12px}.camera-toolbar{gap:8px}.camera-state{width:100%;margin-left:0}}
+
+.camera-hand-status{display:flex;align-items:center;gap:8px;margin-top:16px;padding:9px;border:1px solid #29432e;background:#071009;color:#a7d6aa;font-size:9px;letter-spacing:.8px}
+.camera-hand-status i{width:7px;height:7px;border-radius:50%;background:#647764;flex:none}
+.camera-hand-status[data-state="ready"] i{background:#76ed91;box-shadow:0 0 8px #76ed91}
+.camera-hand-status[data-state="error"] i{background:#e5a15d}
+.camera-hand-status[data-state="loading"] i{background:#d8c66d;animation:handPulse .8s infinite alternate}
+@keyframes handPulse{to{opacity:.35}}
+.camera-hand-check{display:flex;align-items:center;gap:8px;margin-top:14px;color:#b8c8b8;font-size:10px}
+.camera-hand-check input{accent-color:#91d997}
 </style></head><body>
 <aside id="akSidebar" aria-label="Developer workspace navigation">
  <div class="side-brand">AKVERSE<br><span style="color:#83f58e;letter-spacing:3px">ASCII STUDIO</span></div>
@@ -373,7 +382,9 @@ body.ide-app-open{overflow:hidden!important}
   <label class="camera-control" for="cameraStyle">RENDER ENGINE<select id="cameraStyle"><option value="ascii">ASCII CHARACTERS</option><option value="blocks">PIXEL BLOCKS</option><option value="matrix">GREEN MATRIX</option></select></label>
   <label class="camera-control" for="cameraDensity">DETAIL LEVEL <output id="cameraDensityValue">84</output><input id="cameraDensity" type="range" min="48" max="132" value="84" step="4"></label>
   <label class="camera-check"><input id="cameraMirror" type="checkbox" checked> MIRROR FRONT CAMERA</label>
-  <p class="camera-privacy">PRIVACY: Camera frames are processed in your browser. No video is uploaded or recorded. Camera permission is requested only after you press START CAMERA.</p>
+  <label class="camera-hand-check"><input id="cameraHandAuto" type="checkbox" checked> AUTOMATIC HAND PIXEL FX</label>
+  <div class="camera-hand-status" id="cameraHandStatus" data-state="idle" role="status" aria-live="polite"><i></i><span>HAND TRACKING · WAITING FOR CAMERA</span></div>
+  <p class="camera-privacy">PRIVACY: Camera frames and hand landmarks are processed in your browser. No camera video is uploaded or recorded. Hand tracking loads its vision model only after camera start.</p>
  </aside>
 </div>
 </section>
@@ -871,6 +882,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
    else{const v=Math.round(l);ctx.fillStyle='rgb('+v+','+v+','+v+')'}
    ctx.fillText(glyph,x*cellW,y*cellH);
   }
+  if(window.__akverseDrawHandEffects)window.__akverseDrawHandEffects(ctx,canvas.width,canvas.height);
   raf=requestAnimationFrame(drawFrame);
  }
  $('cameraStart').addEventListener('click',startCamera);
@@ -939,6 +951,134 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
  start.addEventListener('click',()=>setTimeout(sync,300));
  stop.addEventListener('click',sync);
  sync();
+})();
+</script>
+<script id="AKVERSE_HAND_GESTURE_ENGINE">
+(()=> {
+ const video=document.getElementById('cameraVideo'),canvas=document.getElementById('cameraCanvas');
+ const start=document.getElementById('cameraStart'),stop=document.getElementById('cameraStop');
+ const toggle=document.getElementById('cameraHandAuto'),status=document.getElementById('cameraHandStatus');
+ if(!video||!canvas||!start||!stop||!toggle||!status)return;
+ const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/hands/';
+ let hands=null,loader=null,active=false,busy=false,lastSend=0,raf=0;
+ let detected=[],previous=new Map(),particles=[],lastOpen=new Set(),lastDistance=null,lastBurst=0;
+ const setStatus=(state,message)=>{status.dataset.state=state;status.querySelector('span').textContent=message};
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ function loadHands(){
+  if(loader)return loader;
+  loader=new Promise((resolve,reject)=>{
+   if(window.Hands){resolve();return}
+   const script=document.createElement('script');script.src=CDN+'hands.js';script.crossOrigin='anonymous';
+   script.onload=()=>window.Hands?resolve():reject(new Error('Hand tracking library did not initialize'));
+   script.onerror=()=>reject(new Error('Could not load hand tracking library'));
+   document.head.appendChild(script);
+  });
+  return loader;
+ }
+ function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+ function handData(landmarks,index){
+  const tips=[8,12,16,20],pips=[6,10,14,18];
+  const extended=tips.map((tip,i)=>landmarks[tip].y<landmarks[pips[i]].y);
+  const count=extended.filter(Boolean).length;
+  const pinch=distance(landmarks[4],landmarks[8])<.065;
+  const open=count>=3&&!pinch,fist=count<=1&&!pinch;
+  const center={x:(landmarks[0].x+landmarks[9].x)/2,y:(landmarks[0].y+landmarks[9].y)/2};
+  return {id:index,landmarks,center,open,fist,pinch,count};
+ }
+ function spawn(x,y,count=42,power=1){
+  for(let i=0;i<count&&particles.length<1500;i++){
+   const angle=Math.random()*Math.PI*2,speed=(.8+Math.random()*4.8)*power;
+   particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:35+Math.random()*35,size:2+Math.random()*4});
+  }
+ }
+ function onResults(results){
+  if(!active)return;
+  detected=(results.multiHandLandmarks||[]).slice(0,2).map(handData);
+  const now=performance.now(),openNow=new Set();
+  for(const hand of detected){
+   const x=(document.getElementById('cameraMirror').checked)?1-hand.center.x:hand.center.x;
+   const y=hand.center.y,prev=previous.get(hand.id);
+   if(hand.open)openNow.add(hand.id);
+   if(prev){
+    const dx=x-prev.x,dy=y-prev.y,velocity=Math.hypot(dx,dy);
+    if(velocity>.008){
+     spawn(x*canvas.width,y*canvas.height,Math.min(5,Math.ceil(velocity*130)),Math.min(2,velocity*24));
+     if(Math.abs(dx)>.035&&hand.open&&now-lastBurst>450){spawn(x*canvas.width,y*canvas.height,38,1.7);lastBurst=now}
+    }
+   }
+   previous.set(hand.id,{x,y});
+   if(hand.open&&!lastOpen.has(hand.id)){spawn(x*canvas.width,y*canvas.height,65,1.5);lastBurst=now}
+   if(hand.pinch&&prev)spawn(x*canvas.width,y*canvas.height,2,.35);
+  }
+  for(const key of [...previous.keys()])if(!detected.some(hand=>hand.id===key))previous.delete(key);
+  if(detected.length===2){
+   const a=detected[0].center,b=detected[1].center,sep=distance(a,b);
+   if(lastDistance!==null&&sep-lastDistance>.035&&now-lastBurst>500){
+    spawn((a.x+b.x)*.5*canvas.width,(a.y+b.y)*.5*canvas.height,125,2.3);lastBurst=now;
+   }else if(lastDistance!==null&&lastDistance-sep>.035){
+    spawn((a.x+b.x)*.5*canvas.width,(a.y+b.y)*.5*canvas.height,12,.6);
+   }
+   lastDistance=sep;
+  }else lastDistance=null;
+  lastOpen=openNow;
+  const count=detected.length;
+  setStatus('ready',count?'HAND TRACKING · '+count+' HAND'+(count===1?'':'S')+' · GESTURES ACTIVE':'HAND TRACKING · READY · SHOW YOUR HAND');
+ }
+ async function init(){
+  if(!toggle.checked||!active||busy)return;
+  busy=true;setStatus('loading','HAND TRACKING · LOADING MODEL…');
+  try{
+   await loadHands();
+   if(!active||!toggle.checked)return;
+   hands=new window.Hands({locateFile:file=>CDN+file});
+   hands.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.58,minTrackingConfidence:.52});
+   hands.onResults(onResults);
+   setStatus('ready','HAND TRACKING · READY · SHOW YOUR HAND');
+   raf=requestAnimationFrame(trackFrame);
+  }catch(error){
+   setStatus('error','HAND TRACKING UNAVAILABLE · '+(error.message||'TRY RELOAD'));
+   console.warn('AKVERSE hand tracking:',error);
+  }finally{busy=false}
+ }
+ async function trackFrame(now){
+  if(!active||!toggle.checked||!hands)return;
+  if(video.readyState>=2&&now-lastSend>95){
+   lastSend=now;
+   try{await hands.send({image:video})}catch(error){setStatus('error','HAND TRACKING PAUSED · CAMERA STILL ACTIVE');console.warn(error)}
+  }
+  if(active)raf=requestAnimationFrame(trackFrame);
+ }
+ function draw(ctx,w,h){
+  if(!active||!toggle.checked)return;
+  ctx.save();
+  for(const hand of detected){
+   for(const point of hand.landmarks){
+    const x=(document.getElementById('cameraMirror').checked?1-point.x:point.x)*w,y=point.y*h;
+    ctx.fillStyle=hand.open?'rgba(128,255,155,.9)':'rgba(118,220,255,.85)';
+    ctx.fillRect(x-2,y-2,4,4);
+   }
+   const x=(document.getElementById('cameraMirror').checked?1-hand.center.x:hand.center.x)*w,y=hand.center.y*h;
+   ctx.strokeStyle=hand.open?'rgba(125,255,150,.85)':'rgba(120,220,255,.8)';
+   ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,Math.max(14,w*.022),0,Math.PI*2);ctx.stroke();
+  }
+  for(let i=particles.length-1;i>=0;i--){
+   const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vx*=.965;p.vy=p.vy*.965+.025;p.life--;
+   if(p.life<=0){particles.splice(i,1);continue}
+   ctx.globalAlpha=clamp(p.life/42,0,1);ctx.fillStyle='#a8ffb5';ctx.fillRect(p.x,p.y,p.size,p.size);
+  }
+  ctx.restore();
+ }
+ function stopTracking(){
+  active=false;detected=[];previous.clear();particles=[];lastOpen.clear();lastDistance=null;
+  if(raf)cancelAnimationFrame(raf);raf=0;
+  if(hands){try{hands.close()}catch{}hands=null}
+  setStatus('idle','HAND TRACKING · CAMERA STOPPED');
+ }
+ window.__akverseDrawHandEffects=draw;
+ start.addEventListener('click',()=>{stopTracking();active=true;if(toggle.checked)init();else setStatus('idle','HAND EFFECTS · DISABLED')});
+ stop.addEventListener('click',stopTracking);
+ toggle.addEventListener('change',()=>{if(!active)return;if(toggle.checked)init();else{detected=[];particles=[];if(raf)cancelAnimationFrame(raf);raf=0;setStatus('idle','HAND EFFECTS · DISABLED')}});
+ window.addEventListener('pagehide',stopTracking);
 })();
 </script>
 </body></html>
