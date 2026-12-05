@@ -8,6 +8,7 @@ on:
       - live-camera-studio
       - pixel-disintegration-effects
       - live-hand-gestures
+      - separate-live-camera-engine
   pull_request:
     branches:
       - main
