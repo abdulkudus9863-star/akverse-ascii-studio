@@ -60,12 +60,12 @@
  }
  function makeMaterial(){
   return new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:{value:0},uMorph:{value:1},uPoint:{value:Number(size.value)},uFlow:{value:Number(flow.value)/100},uHand:{value:new THREE.Vector3(0,0,0)},uForce:{value:0},uMode:{value:0},uScatter:{value:0},uPixelRatio:{value:Math.min(devicePixelRatio||1,1.5)}},
-  vertexShader:`attribute vec3 target;attribute vec3 tint;uniform float uTime,uMorph,uPoint,uFlow,uForce,uMode,uScatter,uPixelRatio;uniform vec3 uHand;varying vec3 vColor;varying float vAlpha;
+  vertexShader:`attribute vec3 target;attribute vec3 tint;attribute vec3 targetTint;uniform float uTime,uMorph,uPoint,uFlow,uForce,uMode,uScatter,uPixelRatio;uniform vec3 uHand;varying vec3 vColor;varying float vAlpha;
   void main(){vec3 p=mix(position,target,uMorph);float n=sin(p.x*5.1+uTime*.7)*cos(p.y*4.2-uTime*.55)+sin(p.z*7.0+uTime*.42);p+=vec3(n*.018,n*.022,n*.025)*uFlow;
   vec3 d=p-uHand;float dist=length(d);float influence=exp(-dist*dist*3.6)*uForce;vec3 dir=normalize(d+vec3(.0001));if(uMode<.5)p+=dir*influence*.52;else p-=dir*influence*.42;
   float swirl=sin(uTime*2.1+dist*8.0)*influence*.08;p+=vec3(-d.y,d.x,swirl)*swirl;
   p+=normalize(p+vec3(.001))*uScatter*.42*sin(uTime*2.5+position.x*13.0);
-  vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(uPoint*uPixelRatio*(1.0+2.0/ max(1.0,-mv.z)),1.0,9.0);vColor=tint;vAlpha=clamp(1.0+influence*.25,0.0,1.0);}`,
+  vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(uPoint*uPixelRatio*(1.0+2.0/ max(1.0,-mv.z)),1.0,9.0);vColor=mix(tint,targetTint,uMorph);vAlpha=clamp(1.0+influence*.25,0.0,1.0);}`,
   fragmentShader:`varying vec3 vColor;varying float vAlpha;void main(){vec2 q=gl_PointCoord-.5;float d=length(q);if(d>.5)discard;float glow=exp(-d*10.0);float core=smoothstep(.5,.08,d);gl_FragColor=vec4(vColor*(.72+glow*1.5),core*vAlpha*.92);}`});
  }
  function initScene(){
@@ -74,7 +74,7 @@
   renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x000000,0);
   const box=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.8,2.05,1.45)),new THREE.LineBasicMaterial({color:0x547b9b,transparent:true,opacity:.24}));scene.add(box);
   const count=matchMedia('(max-width:760px)').matches?5200:10000;pointCount=count;
-  const first=sampleShape('lilies',count);geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(first.pos.slice(),3));geometry.setAttribute('target',new THREE.BufferAttribute(first.pos.slice(),3));geometry.setAttribute('tint',new THREE.BufferAttribute(first.col,3));material=makeMaterial();points=new THREE.Points(geometry,material);scene.add(points);
+  const first=sampleShape('lilies',count);geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(first.pos.slice(),3));geometry.setAttribute('target',new THREE.BufferAttribute(first.pos.slice(),3));geometry.setAttribute('tint',new THREE.BufferAttribute(first.col.slice(),3));geometry.setAttribute('targetTint',new THREE.BufferAttribute(first.col.slice(),3));material=makeMaterial();points=new THREE.Points(geometry,material);scene.add(points);
   const ambient=new THREE.PointLight(0x78b9ff,1.4);ambient.position.set(0,1,3);scene.add(ambient);
   resize();
  }
@@ -83,10 +83,10 @@
   const index=shapes.indexOf(name);if(index<0||!geometry)return;
   const attr=geometry.getAttribute('position'),target=geometry.getAttribute('target');
   if(morphing){const t=clamp((performance.now()-morphing.start)/morphing.duration,0,1),e=t*t*(3-2*t);for(let i=0;i<attr.array.length;i++)attr.array[i]=attr.array[i]+(target.array[i]-attr.array[i])*e;attr.needsUpdate=true}
-  const next=sampleShape(name,pointCount);target.array.set(next.pos);target.needsUpdate=true;geometry.getAttribute('tint').array.set(next.col);geometry.getAttribute('tint').needsUpdate=true;
+  const next=sampleShape(name,pointCount);target.array.set(next.pos);target.needsUpdate=true;geometry.getAttribute('targetTint').array.set(next.col);geometry.getAttribute('targetTint').needsUpdate=true;
   material.uniforms.uMorph.value=0;morphing={start:performance.now(),duration:2300};currentShape=index;shapeSelect.value=name;say('MORPHING · '+labels[name]);
  }
- function finishMorph(now){if(!morphing)return;const t=clamp((now-morphing.start)/morphing.duration,0,1),e=t*t*(3-2*t);material.uniforms.uMorph.value=e;if(t>=1){geometry.getAttribute('position').array.set(geometry.getAttribute('target').array);geometry.getAttribute('position').needsUpdate=true;material.uniforms.uMorph.value=1;morphing=null;say('FORMED · '+labels[shapes[currentShape]])}}
+ function finishMorph(now){if(!morphing)return;const t=clamp((now-morphing.start)/morphing.duration,0,1),e=t*t*(3-2*t);material.uniforms.uMorph.value=e;if(t>=1){geometry.getAttribute('position').array.set(geometry.getAttribute('target').array);geometry.getAttribute('position').needsUpdate=true;geometry.getAttribute('tint').array.set(geometry.getAttribute('targetTint').array);geometry.getAttribute('tint').needsUpdate=true;material.uniforms.uMorph.value=1;morphing=null;say('FORMED · '+labels[shapes[currentShape]])}}
  function onHandResults(res){
   const lm=res.multiHandLandmarks||[];handsSeen=lm.length;
   if(!lm.length){handForce*=.86;handMode=0;if(performance.now()-lastHand>900)say('SHOW YOUR HAND INSIDE THE BOX');return}
@@ -121,9 +121,11 @@
  function stopCamera(){active=false;if(raf)cancelAnimationFrame(raf);raf=0;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;handTracker?.close();handTracker=null;handForce=0;handsSeen=0;onHandResults.prevX=null;stage.classList.remove('running');stopBtn.disabled=true;startBtn.disabled=false;say('CAMERA OFF · READY');if(renderer)draw(performance.now())}
  function leave(){stopCamera();root.classList.remove('active');$('home').style.setProperty('display','block','important');document.body.classList.remove('particle-morph-open')}
  window.openAKParticleMorph=()=>{stopCamera();$('home').style.display='none';$('studio').classList.remove('active');for(const id of ['liveCameraStudio','arCreativeStudio','airDrawStudio','handFrameStudio','rasenganStudio'])$(id)?.classList.remove('active');root.classList.add('active');document.body.classList.add('particle-morph-open');say('READY · START CAMERA TO BEGIN')};
+ // Keep studio navigation mutually exclusive when switching away from this engine.
+ for(const name of ['openAKLiveCamera','openAKARStudio','openAKAirDraw','openAKHandFrame','openAKRasengan','openAKStudio']){const original=window[name];if(typeof original==='function'&&!original.__pmWrapped){const wrapped=function(){stopCamera();root.classList.remove('active');document.body.classList.remove('particle-morph-open');return original.apply(this,arguments)};wrapped.__pmWrapped=true;window[name]=wrapped}}
  $('pmBack').addEventListener('click',leave);startBtn.addEventListener('click',startCamera);stopBtn.addEventListener('click',stopCamera);
  shapeSelect.addEventListener('change',()=>morphTo(shapeSelect.value));autoToggle.addEventListener('change',()=>say(autoToggle.checked?'AUTO MORPH · ON':'MANUAL MORPH · SELECT A SHAPE'));
- density.addEventListener('input',()=>{const n=Number(density.value);densityOut.textContent=n.toLocaleString();if(!geometry)return;const old=pointCount;pointCount=n;const p=sampleShape(shapes[currentShape],n);geometry.setAttribute('position',new THREE.BufferAttribute(p.pos.slice(),3));geometry.setAttribute('target',new THREE.BufferAttribute(p.pos.slice(),3));geometry.setAttribute('tint',new THREE.BufferAttribute(p.col,3));material.uniforms.uMorph.value=1;morphing=null});
+ density.addEventListener('input',()=>{const n=Number(density.value);densityOut.textContent=n.toLocaleString();if(!geometry)return;const old=pointCount;pointCount=n;const p=sampleShape(shapes[currentShape],n);geometry.setAttribute('position',new THREE.BufferAttribute(p.pos.slice(),3));geometry.setAttribute('target',new THREE.BufferAttribute(p.pos.slice(),3));geometry.setAttribute('tint',new THREE.BufferAttribute(p.col.slice(),3));geometry.setAttribute('targetTint',new THREE.BufferAttribute(p.col.slice(),3));material.uniforms.uMorph.value=1;morphing=null});
  flow.addEventListener('input',()=>flowOut.textContent=flow.value+'%');size.addEventListener('input',()=>sizeOut.textContent=size.value+' PX');
  const ro=new ResizeObserver(resize);ro.observe(stage);window.addEventListener('pagehide',stopCamera);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera()});
 })();
