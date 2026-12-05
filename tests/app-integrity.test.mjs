@@ -147,3 +147,22 @@ test("pixel disintegration effects are exclusive to Live Camera Studio", () => {
   assert.match(html, /prefers-reduced-motion: reduce/);
   assert.match(html, /camera-pixel-overlay/);
 });
+
+test("Live Camera Studio automatically detects one or two hands for pixel reactions", () => {
+  assert.match(html, /id="cameraHandAuto"/);
+  assert.match(html, /id="cameraHandStatus"/);
+  assert.match(html, /maxNumHands:2/);
+  assert.match(html, /hands\.onResults\(onResults\)/);
+  assert.match(html, /function handData\(/);
+  assert.match(html, /detected\.length===2/);
+  assert.match(html, /function spawn\(/);
+  assert.match(html, /window\.__akverseDrawHandEffects/);
+  assert.match(html, /HAND TRACKING · LOADING MODEL/);
+});
+test("hand tracking remains opt-in to camera permission and has a graceful load failure", () => {
+  assert.match(html, /start\.addEventListener\('click'/);
+  assert.match(html, /script\.src=CDN\+'hands\.js'/);
+  assert.match(html, /HAND TRACKING UNAVAILABLE/);
+  assert.match(html, /hands\.close\(\)/);
+  assert.match(html, /track\.stop\(\)/);
+});
