@@ -1,10 +1,8 @@
-/* Classic ASCII renderer
- * Extracted from the verified production index.html.
- * Runtime dependencies: Uses shared canvas/context helpers, image data, and the app animation loop.
- * This is an organized source snapshot; the production page remains unchanged.
- */
-
-function ascii(cols,rows,data,animate){
+/* Studio renderer; dependencies are injected through runtime. */
+export function createClassicAsciiStudio(runtime) {
+  if (!runtime || typeof runtime !== "object") throw new TypeError("A runtime dependency object is required.");
+  const { $, ctx, lum, raf, img, source, canvas, mode, animation, frame, touchEvents, touchTrail, activePointer, addTouch, stop, clearTouchState, requestFrame, cancelFrame } = runtime;
+  function ascii(cols,rows,data,animate){
 const w=$('canvas').width,h=$('canvas').height,cw=w/cols,ch=h/rows,total=cols*rows;
 ctx.textBaseline='top';ctx.font=Math.max(5,ch*1.08)+'px ui-monospace,monospace';
 const started=performance.now(),duration=2600+(100-+$('speed').value)*15;let last=0,formed=false;
@@ -22,4 +20,6 @@ ctx.globalAlpha=1;ctx.fillStyle='rgba(69,221,255,.035)';ctx.fillRect(0,(time*.04
 }
 function step(time){if(time-last<frameGap){raf=requestAnimationFrame(step);return}last=time;paint(time);if(!formed&&(time-started>=duration)){formed=true;$('status').textContent='Classic ASCII · '+animationLabel()+' complete · '+cols+' × '+rows+' characters'}raf=requestAnimationFrame(step)}
 if(animate)raf=requestAnimationFrame(step);else{paint(started+duration);raf=requestAnimationFrame(step)}
+}
+  return ascii;
 }
