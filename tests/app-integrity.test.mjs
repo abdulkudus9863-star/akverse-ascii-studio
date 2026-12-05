@@ -48,7 +48,7 @@ test("local image upload restrictions remain intact", () => {
 });
 
 test("service worker cache version is advanced for installed clients", () => {
-  assert.match(serviceWorker, /akverse-ascii-studio-v37/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v38/);
 });
 
 test("selected studio Run opens a side-by-side live preview", () => {
@@ -148,20 +148,43 @@ test("pixel disintegration effects are exclusive to Live Camera Studio", () => {
   assert.match(html, /camera-pixel-overlay/);
 });
 
-test("Live Camera Studio automatically detects one or two hands for pixel reactions", () => {
-  assert.match(html, /id="cameraHandAuto"/);
-  assert.match(html, /id="cameraHandStatus"/);
+test("Live Camera Studio offers five selectable image-fragment effects", () => {
+  for (const effect of ["explosion", "trail", "gravity", "dual", "vanish"]) {
+    assert.match(html, new RegExp('data-camera-effect="' + effect + '"'));
+  }
+  assert.match(html, /PIXEL EXPLOSION/);
+  assert.match(html, /PIXEL TRAIL/);
+  assert.match(html, /PIXEL GRAVITY/);
+  assert.match(html, /DUAL-HAND CONTROL/);
+  assert.match(html, /PIXEL VANISH/);
+  assert.match(html, /AUTOMATIC GESTURE TRIGGERS/);
+});
+test("one-hand gestures create coloured camera-image fragments", () => {
   assert.match(html, /maxNumHands:2/);
   assert.match(html, /hands\.onResults\(onResults\)/);
   assert.match(html, /function handData\(/);
-  assert.match(html, /detected\.length===2/);
-  assert.match(html, /function spawn\(/);
-  assert.match(html, /window\.__akverseDrawHandEffects/);
-  assert.match(html, /HAND TRACKING · LOADING MODEL/);
+  assert.match(html, /function captureFragments\(/);
+  assert.match(html, /function spawnTrail\(/);
+  assert.match(html, /effectMode==='gravity'&&hand\.fist/);
+  assert.match(html, /effectMode==='explosion'/);
+  assert.match(html, /effectMode==='trail'/);
+});
+test("dual-hand control responds to changing hand distance", () => {
+  assert.match(html, /effectMode==='dual'&&detected\.length===2/);
+  assert.match(html, /sep-lastDistance/);
+  assert.match(html, /attractor=center/);
+});
+test("Pixel Vanish uses person segmentation and rebuilds saved image fragments", () => {
+  assert.match(html, /SelfieSegmentation/);
+  assert.match(html, /segmentationMask/);
+  assert.match(html, /function beginVanish\(reform\)/);
+  assert.match(html, /vanishState='reforming'/);
+  assert.match(html, /vanishState='gone'/);
+  assert.match(html, /if\(!reform\|\|!vanishParticles\.length\)/);
 });
 test("hand tracking remains opt-in to camera permission and has a graceful load failure", () => {
   assert.match(html, /start\.addEventListener\('click'/);
-  assert.match(html, /script\.src=CDN\+'hands\.js'/);
+  assert.match(html, /loadScript\(CDN\+'hands\.js'/);
   assert.match(html, /HAND TRACKING UNAVAILABLE/);
   assert.match(html, /hands\.close\(\)/);
   assert.match(html, /track\.stop\(\)/);
