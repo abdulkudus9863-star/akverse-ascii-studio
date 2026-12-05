@@ -28,7 +28,7 @@
   {name:'Neptune',type:'Ice giant',radius:'24,622 km',mass:'1.024 × 10²⁶ kg',gravity:'11.15 m/s²',day:'16.1 hours',color:'#4779dc',size:.86,texture:'neptune'}
  ];
  let stream=null,handTracker=null,faceTracker=null,renderer=null,scene=null,camera=null,raf=0,lastDetect=0,detectBusy=false,active=false,faceEnabled=false,selected=0,held=null,lastPinch=false,lastPoint=null,lastSwipe=0,handResults=null,faceResults=null;
- const objects=[];
+ const objects=[],basePositions=[];
  const loaderCache={};
  function loadScript(url){if(loaderCache[url])return loaderCache[url];loaderCache[url]=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=url;script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error('Could not load '+url));document.head.appendChild(script)});return loaderCache[url]}
  function setStatus(message){status.textContent=message}
@@ -47,7 +47,7 @@
   renderer=new THREE.WebGLRenderer({canvas:renderCanvas,alpha:true,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(stage.clientWidth,stage.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;
   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,stage.clientWidth/stage.clientHeight,.1,100);camera.position.set(0,0,14);
   scene.add(new THREE.AmbientLight(0xffffff,1.7));const key=new THREE.PointLight(0xffffff,65);key.position.set(-5,5,8);scene.add(key);addStars();const sun=new THREE.Mesh(new THREE.SphereGeometry(1.05,40,28),new THREE.MeshBasicMaterial({color:0xffc56a}));sun.position.set(0,0,.1);scene.add(sun);const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(1.32,32,20),new THREE.MeshBasicMaterial({color:0xffa13b,transparent:true,opacity:.12,side:THREE.BackSide}));sun.add(sunGlow);const sunLight=new THREE.PointLight(0xffc16b,95,24);sunLight.position.set(0,0,1);scene.add(sunLight);for(let r=1;r<=8;r++){const pts=[];for(let j=0;j<=160;j++){const a=j/160*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*(1.7+r*.42),Math.sin(a)*(0.58+r*.13),-.35))}const orbit=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x6f9db7,transparent:true,opacity:.13}));scene.add(orbit)}
-  planets.forEach((p,i)=>{const material=new THREE.MeshStandardMaterial({map:textureFor(p.texture,p.color),roughness:.82,metalness:.02});const mesh=new THREE.Mesh(new THREE.SphereGeometry(p.size,40,28),material);const angle=i/planets.length*Math.PI*2;mesh.position.set(Math.cos(angle)*4.7,Math.sin(angle)*1.45,0);mesh.userData.planetIndex=i;scene.add(mesh);objects.push(mesh);
+  planets.forEach((p,i)=>{const material=new THREE.MeshStandardMaterial({map:textureFor(p.texture,p.color),roughness:.82,metalness:.02});const mesh=new THREE.Mesh(new THREE.SphereGeometry(p.size,40,28),material);const angle=i/planets.length*Math.PI*2;mesh.position.set(Math.cos(angle)*4.7,Math.sin(angle)*1.45,0);mesh.userData.planetIndex=i;scene.add(mesh);objects.push(mesh);basePositions[i]=mesh.position.clone();
    const glow=new THREE.Mesh(new THREE.SphereGeometry(p.size*1.12,24,16),new THREE.MeshBasicMaterial({color:p.color,transparent:true,opacity:.08,side:THREE.BackSide}));mesh.add(glow);
    if(p.name==='Saturn'){const ring=new THREE.Mesh(new THREE.RingGeometry(1.3,2.05,64),new THREE.MeshBasicMaterial({color:0xd9c18d,side:THREE.DoubleSide,transparent:true,opacity:.62}));ring.rotation.x=Math.PI/2.5;mesh.add(ring)}
   });
@@ -69,7 +69,7 @@
   if(hands.length>1){const a=hands[0][8],b=hands[1][8],distance=Math.hypot(a.x-b.x);if(held!==null)objects[held].scale.setScalar(THREE.MathUtils.clamp(.75+distance*2.8,.7,1.65))}
   lastPinch=pinch;lastPoint=tip;
  }
- function handleFace(results){faceResults=results;const faces=results.multiFaceLandmarks||[];const mask=objects[4];if(!mask)return;if(faceEnabled&&faces.length){const f=faces[0],nose=f[1],left=f[234],right=f[454],center=point3d(1-nose.x,nose.y);mask.position.set(center.x,center.y,1.1);const width=Math.hypot(right.x-left.x,right.y-left.y);const scale=THREE.MathUtils.clamp(width*10,.55,1.9);mask.scale.setScalar(scale);mask.visible=true;mask.position.z=2.1;hint.textContent='FACE TRACKING ACTIVE · YOU ARE JUPITER'}else{mask.visible=false}}
+ function handleFace(results){faceResults=results;const faces=results.multiFaceLandmarks||[];const mask=objects[4];if(!mask)return;if(faceEnabled&&faces.length){const f=faces[0],nose=f[1],left=f[234],right=f[454],center=point3d(1-nose.x,nose.y);mask.position.set(center.x,center.y,1.1);const width=Math.hypot(right.x-left.x,right.y-left.y);const scale=THREE.MathUtils.clamp(width*10,.55,1.9);mask.scale.setScalar(scale);mask.visible=true;mask.position.z=2.1;hint.textContent='FACE TRACKING ACTIVE · YOU ARE JUPITER'}else{mask.visible=false;mask.position.copy(basePositions[4]);mask.scale.setScalar(1)}}
  async function setupTrackers(){
   await loadScript(HANDS_URL);handTracker=new Hands({locateFile:file=>HANDS_CDN+file});handTracker.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.62,minTrackingConfidence:.58});handTracker.onResults(handleHands);
   if(faceEnabled){await loadScript(FACE_URL);faceTracker=new FaceMesh({locateFile:file=>FACE_CDN+file});faceTracker.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.6,minTrackingConfidence:.55});faceTracker.onResults(handleFace)}
@@ -97,7 +97,7 @@
  start.addEventListener('click',startCamera);stop.addEventListener('click',stopCamera);
  $('arBack').addEventListener('click',leave);
  $('arPrevious').addEventListener('click',()=>showPlanet(selected-1));$('arNext').addEventListener('click',()=>showPlanet(selected+1));
- faceToggle.addEventListener('change',async()=>{faceEnabled=faceToggle.checked;if(active){if(faceTracker){faceTracker.close();faceTracker=null}if(faceEnabled){try{await loadScript(FACE_URL);faceTracker=new FaceMesh({locateFile:file=>FACE_CDN+file});faceTracker.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.6,minTrackingConfidence:.55});faceTracker.onResults(handleFace)}catch(e){faceEnabled=false;faceToggle.checked=false;setStatus('FACE TRACKING UNAVAILABLE · '+e.message)}}else{objects[4].visible=true;showPlanet(selected)}}});
+ faceToggle.addEventListener('change',async()=>{faceEnabled=faceToggle.checked;if(active){if(faceTracker){faceTracker.close();faceTracker=null}if(faceEnabled){try{await loadScript(FACE_URL);faceTracker=new FaceMesh({locateFile:file=>FACE_CDN+file});faceTracker.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.6,minTrackingConfidence:.55});faceTracker.onResults(handleFace)}catch(e){faceEnabled=false;faceToggle.checked=false;setStatus('FACE TRACKING UNAVAILABLE · '+e.message)}}else{objects[4].visible=true;objects[4].position.copy(basePositions[4]);objects[4].scale.setScalar(1);showPlanet(selected)}}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stopCamera()});
  window.addEventListener('pagehide',stopCamera);
  window.addEventListener('beforeunload',stopCamera);
