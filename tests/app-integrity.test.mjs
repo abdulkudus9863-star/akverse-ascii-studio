@@ -250,6 +250,9 @@ test("AKVERSE Air Draw is an isolated studio with a separate Code Workspace engi
   assert.match(airDrawEngine, /tracker\.onResults\(handleResults\)/);
   assert.match(airDrawEngine, /function addPoint\(/);
   assert.match(airDrawEngine, /function nearStroke\(/);
+  assert.match(airDrawEngine, /grabPoint=\{x:q\.x,y:q\.y\}/);
+  assert.match(airDrawEngine, /const smoothed=\{x:grabPoint\.x\+\(q\.x-grabPoint\.x\)\*\.68/);
+  assert.match(airDrawEngine, /lastPoint=null;held=nearStroke\(q\)/);
   assert.match(airDrawEngine, /airUndo/);
   assert.match(airDrawEngine, /airExport/);
   assert.match(airDrawEngine, /air3dToggle/);
