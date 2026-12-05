@@ -50,3 +50,24 @@ test("local image upload restrictions remain intact", () => {
 test("service worker cache version is advanced for installed clients", () => {
   assert.match(serviceWorker, /akverse-ascii-studio-v32/);
 });
+
+test("selected studio Run opens a side-by-side live preview", () => {
+  assert.match(html, /id="ideLivePreview"/);
+  assert.match(html, /id="runFrame"/);
+  assert.match(html, /id="ideEditorWorkarea"/);
+  assert.match(html, /id="runSource"/);
+  assert.match(html, /engineModes\['engines\/liquid-mosaic\.js'\]:'liquid'/);
+  assert.match(html, /AKVERSE_TOGGLE_SETTINGS/);
+  assert.match(html, /preview-visible/);
+});
+
+test("compact settings control toggles the studio control panel", () => {
+  assert.match(html, /id="ideSettingsToggle"/);
+  assert.match(html, /#studio \.layout > aside\.panel/);
+  assert.match(html, /STUDIO SETTINGS TOGGLED/);
+});
+
+test("studio preview layout adapts to narrow screens", () => {
+  assert.match(html, /@media\(max-width:760px\)\{\.ide-editor\.preview-visible \.ide-editor-workarea/);
+  assert.match(html, /grid-template-rows:minmax\(0,1fr\) minmax\(180px,43%\)/);
+});
