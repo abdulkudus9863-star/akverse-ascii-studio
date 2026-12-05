@@ -293,6 +293,15 @@ body{background:#050706!important;color:#dce9df;font-family:ui-monospace,SFMono-
 #studio .stage{background:#030504;border-color:#294532}
 #studio .status{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#9db6a3}
 @media(max-width:760px){.mode-card{min-height:230px!important}.hero{padding-top:26px}}
+</style><style id="akverse-fullscreen-studio">
+#ideAppOverlay{position:fixed;inset:0;z-index:100000;background:#050807;display:none;overflow:hidden;isolation:isolate}
+#ideAppOverlay.active{display:block}
+#ideAppOverlay #runFrame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#050807}
+#ideAppOverlay .ide-app-overlay-action{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 12px);width:42px;height:42px;border:1px solid rgba(125,220,170,.35);border-radius:8px;background:rgba(5,12,9,.88);color:#d9f5e5;font:600 18px ui-monospace,monospace;backdrop-filter:blur(8px);cursor:pointer}
+#ideAppBack{left:calc(env(safe-area-inset-left,0px) + 12px)}
+#ideAppSettings{right:calc(env(safe-area-inset-right,0px) + 12px)}
+body.ide-app-open{overflow:hidden!important}
+@media(max-width:650px){#ideAppOverlay .ide-app-overlay-action{width:40px;height:40px}}
 </style></head><body>
 <aside id="akSidebar" aria-label="Developer workspace navigation">
  <div class="side-brand">AKVERSE<br><span style="color:#83f58e;letter-spacing:3px">ASCII STUDIO</span></div>
@@ -341,11 +350,15 @@ body{background:#050706!important;color:#dce9df;font-family:ui-monospace,SFMono-
 <button class="code-file engine-file" data-code-file="engines/halftone-studio.js" aria-pressed="false"><span class="file-icon js">JS</span> halftone-studio.js</button>
 <button class="code-file engine-file" data-code-file="engines/typography-studio.js" aria-pressed="false"><span class="file-icon js">JS</span> typography-studio.js</button><button class="code-file engine-file" data-code-file="engines/liquid-mosaic.js" aria-pressed="false"><span class="file-icon js">JS</span> liquid-mosaic.js</button></div><div class="ide-project-info"><strong>PROJECT INFO</strong><span>♧ &nbsp;4 Files</span><span>▧ &nbsp;HTML Project</span><span class="ready"><i></i> Ready to Run</span><div class="ide-brand-footer"><b>AK</b><span>AKVERSE<small>Building Tomorrow, Today</small></span></div></div></aside>
 <main class="ide-editor"><div class="ide-tabs" role="tablist" aria-label="Open files"><button type="button" class="ide-file-tab active" data-code-file="index.html"><span class="file-icon html">5</span> index.html <span class="tab-close">×</span></button><button type="button" class="ide-file-tab" data-code-file="sw.js"><span class="file-icon js">JS</span> sw.js</button><button type="button" class="ide-file-tab" data-code-file="manifest.webmanifest"><span class="file-icon json">{ }</span> manifest.webmanifest</button><button type="button" class="ide-file-tab" data-code-file="icon.svg"><span class="file-icon svg">◇</span> icon.svg</button><div class="ide-tab-spacer"></div><span class="ide-dynamic-tab" id="ideDynamicTab" hidden></span><button type="button" class="ide-mobile-explorer" id="ideMobileExplorer" aria-label="Toggle explorer">☰</button></div>
-<div class="ide-breadcrumb"><span>AKVERSE_PROJECT</span><span>›</span><span id="codePath">index.html</span><span class="ide-readonly" id="editState">EDITABLE WORKSPACE</span><div class="ide-editor-actions"><button class="code-action" id="newPlayground">＋ PLAYGROUND</button><button class="code-action" id="saveSource">SAVE</button><button class="code-action" id="downloadSource">EXPORT</button><button class="code-action" id="copySource">COPY</button><button class="code-action run" id="runSource">▶ RUN</button></div></div>
+<div class="ide-breadcrumb"><span>AKVERSE_PROJECT</span><span>›</span><span id="codePath">index.html</span><span class="ide-readonly" id="editState">EDITABLE WORKSPACE</span><div class="ide-editor-actions"><button class="code-action" id="newPlayground">＋ PLAYGROUND</button><button class="code-action" id="saveSource">SAVE</button><button class="code-action" id="downloadSource">EXPORT</button><button class="code-action" id="copySource">COPY</button><button class="code-action run" id="runSource">▶ RUN</button><button class="code-action" id="ideOpenApp" title="Open selected studio full screen">↗ OPEN APP</button></div></div>
 <div class="ide-editor-workarea" id="ideEditorWorkarea"><div class="ide-source-pane" id="ideSourcePane"><div class="editor-gutter" id="editorGutter" aria-hidden="true">1</div><textarea class="code-view code-editor" id="codeEditor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Editable source code" wrap="off">Loading source code…</textarea><aside class="ide-minimap" id="ideMinimap" aria-hidden="true"></aside></div><section class="ide-live-preview" id="ideLivePreview" aria-label="Selected studio preview"><header class="ide-live-preview-head"><span><i></i> STUDIO PREVIEW</span><div><button type="button" class="code-action" id="ideSettingsToggle" aria-label="Open studio settings" title="Open all studio settings">⚙</button><button type="button" class="code-action" id="closePreview" aria-label="Close studio preview">×</button></div></header><iframe class="ide-live-frame" id="runFrame" title="Selected AKVERSE studio live preview" sandbox="allow-scripts allow-forms allow-downloads"></iframe></section></div>
 <div class="ide-terminal"><div class="ide-terminal-tabs" role="tablist" aria-label="Output panels"><button type="button" class="active" data-ide-panel="TERMINAL">TERMINAL</button><button type="button" data-ide-panel="CONSOLE">CONSOLE</button><button type="button" data-ide-panel="PROBLEMS">PROBLEMS</button><button type="button" data-ide-panel="OUTPUT">OUTPUT</button><button type="button" data-ide-panel="DEBUG CONSOLE">DEBUG CONSOLE</button><span></span><button type="button" id="ideTerminalToggle" aria-label="Hide terminal">⌄</button></div><div class="ide-terminal-content" id="ideTerminalContent"><span class="term-dot"></span><b>AKVERSE@studio</b> <span>~/AKVERSE_PROJECT</span><p>Read-only source workspace · Select a file to inspect its contents.</p></div></div>
 <footer class="ide-statusbar"><span><i></i> Ready</span><span id="ideLanguage">HTML 5</span><span>UTF-8</span><span>Ln 1, Col 1</span><span>Spaces: 2</span><span>LF</span><b>↗ AKVERSE Technologies</b></footer><div class="code-status" id="codeStatus" role="status" aria-live="polite">CONNECTING TO LIVE PROJECT SOURCE…</div></main></div>
 </section>
+<div id="ideAppOverlay" aria-label="Selected studio full-screen app" aria-hidden="true">
+<button type="button" class="ide-app-overlay-action" id="ideAppBack" aria-label="Back to Code Workspace" title="Back to Code Workspace">←</button>
+<button type="button" class="ide-app-overlay-action" id="ideAppSettings" aria-label="Open selected studio settings" title="Open settings">⚙</button>
+</div>
 <div class="footer">AKVERSE ASCII STUDIO · IMAGE PROCESSING STAYS ON YOUR DEVICE</div></main>
 <script>
 (()=>{const $=id=>document.getElementById(id);let mode='classic',animationStyle='fly',img=null,raf=0,frame=0,ctx=$('canvas').getContext('2d'),source=document.createElement('canvas'),sctx=source.getContext('2d',{willReadFrequently:true}),audio=null,osc=null,gain=null;const chars='@%#*+=-:. ',frameGap=window.matchMedia('(max-width:760px)').matches?40:32;function stop(){if(raf)cancelAnimationFrame(raf);raf=0}
@@ -658,6 +671,24 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
  });
  document.getElementById('closePreview').addEventListener('click',()=>{document.getElementById('runFrame').srcdoc='';document.querySelector('.ide-editor').classList.remove('preview-visible');status.textContent='STUDIO PREVIEW CLOSED'});
  document.getElementById('ideSettingsToggle').addEventListener('click',()=>{const frame=document.getElementById('runFrame');if(!frame.srcdoc){status.textContent='RUN A STUDIO FIRST TO OPEN ITS SETTINGS';return}frame.contentWindow?.postMessage({type:'AKVERSE_TOGGLE_SETTINGS'},'*');status.textContent='STUDIO SETTINGS TOGGLED · ALL CONTROLS'});
+ const appFrame=document.getElementById('runFrame'),appOverlay=document.getElementById('ideAppOverlay'),appPreview=document.getElementById('ideLivePreview');
+ function showSelectedStudioFullScreen(){appOverlay.classList.add('active');appOverlay.setAttribute('aria-hidden','false');document.body.classList.add('ide-app-open');appOverlay.appendChild(appFrame);status.textContent='OPENED SELECTED STUDIO FULL SCREEN';}
+ function returnToCodeWorkspace(){appPreview.appendChild(appFrame);appOverlay.classList.remove('active');appOverlay.setAttribute('aria-hidden','true');document.body.classList.remove('ide-app-open');status.textContent='RETURNED TO CODE WORKSPACE';}
+ document.getElementById('ideOpenApp').addEventListener('click',()=>{
+   if(!appFrame.srcdoc){
+     appFrame.addEventListener('load',showSelectedStudioFullScreen,{once:true});
+     document.getElementById('runSource').click();
+     return;
+   }
+   if(appFrame.contentDocument&&appFrame.contentDocument.readyState==='complete')showSelectedStudioFullScreen();
+   else appFrame.addEventListener('load',showSelectedStudioFullScreen,{once:true});
+ });
+ document.getElementById('ideAppBack').addEventListener('click',returnToCodeWorkspace);
+ document.getElementById('ideAppSettings').addEventListener('click',()=>{
+   if(!appFrame.srcdoc){status.textContent='RUN A STUDIO FIRST';return;}
+   appFrame.contentWindow?.postMessage({type:'AKVERSE_TOGGLE_SETTINGS'},'*');
+ });
+
  window.addEventListener('message',event=>{if(event.source!==window.parent||event.data?.type!=='AKVERSE_SOURCE_BUNDLE'||!event.data.files)return;Object.assign(cache,event.data.files);load(selected)});
  document.querySelectorAll('.ide-file-tab').forEach(b=>b.addEventListener('click',()=>load(b.dataset.codeFile)));
  document.getElementById('idePreview').addEventListener('click',()=>document.getElementById('runSource').click());
