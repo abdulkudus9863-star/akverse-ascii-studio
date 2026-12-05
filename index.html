@@ -1101,7 +1101,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
   return true;
  }
  function draw(ctx,w,h){
-  if(!active||!toggle.checked)return;
+  if(!active)return;
+  if(!toggle.checked&&effectMode!=='vanish')return;
   const now=performance.now();
   if(effectMode==='vanish'&&vanishState!=='visible'){drawVanish(ctx,w,h,now);return}
   ctx.save();
@@ -1141,11 +1142,12 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
    await loadSegmentation();if(!active||effectMode!=='vanish')return;
    segmentation=new window.SelfieSegmentation({locateFile:file=>SEG_CDN+file});
    segmentation.setOptions({modelSelection:0});segmentation.onResults(onSegmentation);
+   if(active&&!raf)raf=requestAnimationFrame(trackFrame);
   }catch(error){setStatus('warning','PIXEL VANISH UNAVAILABLE · MODEL LOAD FAILED');console.warn('AKVERSE segmentation:',error)}
  }
  async function trackFrame(now){
-  if(!active||!toggle.checked)return;
-  if(video.readyState>=2&&now-lastSend>85&&hands){lastSend=now;try{await hands.send({image:video})}catch(error){setStatus('error','HAND TRACKING PAUSED · CAMERA STILL ACTIVE');console.warn(error)}}
+  if(!active)return;
+  if(toggle.checked&&video.readyState>=2&&now-lastSend>85&&hands){lastSend=now;try{await hands.send({image:video})}catch(error){setStatus('error','HAND TRACKING PAUSED · CAMERA STILL ACTIVE');console.warn(error)}}
   if(effectMode==='vanish'&&segmentation&&video.readyState>=2&&now-lastSegSend>190){lastSegSend=now;try{await segmentation.send({image:video})}catch(error){console.warn('Pixel Vanish frame failed',error)}}
   if(active)raf=requestAnimationFrame(trackFrame);
  }
@@ -1166,7 +1168,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
  modeButtons.forEach(b=>b.addEventListener('click',()=>selectEffect(b.dataset.cameraEffect)));
  start.addEventListener('click',()=>{stopTracking();active=true;if(toggle.checked)init();if(effectMode==='vanish')initSegmentation();else setStatus('idle','HAND EFFECTS · ENABLED')});
  stop.addEventListener('click',stopTracking);
- toggle.addEventListener('change',()=>{if(!active)return;if(toggle.checked){init();if(effectMode==='vanish')initSegmentation()}else{detected=[];particles=[];if(raf)cancelAnimationFrame(raf);raf=0;setStatus('idle','HAND EFFECTS · DISABLED')}});
+ toggle.addEventListener('change',()=>{if(!active)return;if(toggle.checked){init();if(effectMode==='vanish')initSegmentation()}else{detected=[];particles=[];if(effectMode!=='vanish'){if(raf)cancelAnimationFrame(raf);raf=0}setStatus('idle',effectMode==='vanish'?'HAND EFFECTS OFF · PIXEL VANISH STILL ACTIVE':'HAND EFFECTS · DISABLED')}});
  auto.addEventListener('change',()=>{if(!auto.checked){particles=[];attractor=null}setStatus('ready',auto.checked?'AUTOMATIC GESTURES · ON':'AUTOMATIC GESTURES · OFF')});
  const cameraState=$('cameraState');
  new MutationObserver(()=>{if(/PERMISSION DENIED|CAMERA ERROR|CAMERA CLOSED/.test(cameraState.textContent))stopTracking()}).observe(cameraState,{childList:true,characterData:true,subtree:true});
