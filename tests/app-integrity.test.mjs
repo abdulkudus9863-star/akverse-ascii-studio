@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const serviceWorker = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
 const cameraEngine = readFileSync(new URL("../engines/live-camera-studio.js", import.meta.url), "utf8");
+const arEngine = readFileSync(new URL("../engines/ar-creative-studio.js", import.meta.url), "utf8");
 
 test("all inline application scripts parse", () => {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
@@ -212,4 +213,22 @@ test("Live Camera Studio is a dedicated source module shown in Code Workspace", 
   assert.match(cameraEngine, /data-camera-effect/);
   assert.match(html, /engines\/live-camera-studio\.js':'livecamera/);
   assert.match(html, /selectedMode==="livecamera"/);
+});
+
+test("AR Creative Studio is a separate selectable studio and source file", () => {
+  assert.match(html, /AR CREATIVE STUDIO/);
+  assert.match(html, /id="arCreativeStudio"/);
+  assert.match(html, /data-code-file="engines\/ar-creative-studio\.js"/);
+  assert.match(html, /<script src="\/engines\/ar-creative-studio\.js"><\/script>/);
+  assert.match(html, /name==='engines\/ar-creative-studio\.js'/);
+  assert.match(html, /selectedMode==="ar"/);
+  assert.match(arEngine, /getUserMedia/);
+  assert.match(arEngine, /new Hands/);
+  assert.match(arEngine, /new FaceMesh/);
+  assert.match(arEngine, /new THREE\.WebGLRenderer/);
+  assert.match(arEngine, /Pinch/);
+  assert.match(arEngine, /Jupiter/);
+});
+test("AR source module parses independently", () => {
+  assert.doesNotThrow(() => new vm.Script(arEngine, { filename: "ar-creative-studio.js" }));
 });
