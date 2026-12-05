@@ -205,4 +205,6 @@ test("Live Camera Studio is a dedicated source module shown in Code Workspace", 
   assert.match(html, /<script src="\/engines\/live-camera-studio\.js"><\/script>/);
   assert.match(html, /name==='engines\/live-camera-studio\.js'/);
   assert.match(cameraEngine, /data-camera-effect/);
+  assert.match(html, /engines\\/live-camera-studio\\.js':'livecamera/);
+  assert.match(html, /selectedMode==="livecamera"/);
 });
