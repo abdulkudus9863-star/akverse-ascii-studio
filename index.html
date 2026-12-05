@@ -646,7 +646,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
     html=html.slice(0,start)+src+html.slice(end);
    }else{throw new Error('Choose index.html or a studio engine file to run');}
    if(selected!=='playground.html'){
-    const boot='<script>(function(){window.addEventListener("message",function(e){if(e.data&&e.data.type==="AKVERSE_TOGGLE_SETTINGS"){var p=document.querySelector("#studio .layout > aside.panel");if(p){var hidden=p.style.display==="none";p.style.display=hidden?"":"none";p.setAttribute("aria-hidden",String(!hidden));}}});if(typeof window.openAKStudio==="function"){window.openAKStudio("'+mode+'");}else{document.getElementById("home").style.display="none";}})();<\\/script>';
+    const boot='<scr'+'ipt>(function(){window.addEventListener("message",function(e){if(e.data&&e.data.type==="AKVERSE_TOGGLE_SETTINGS"){var p=document.querySelector("#studio .layout > aside.panel");if(p){var hidden=p.style.display==="none";p.style.display=hidden?"":"none";p.setAttribute("aria-hidden",String(!hidden));}}});if(typeof window.openAKStudio==="function"){window.openAKStudio("'+mode+'");}else{document.getElementById("home").style.display="none";}})();<\\/scr'+'ipt>';
     html=html.replace('</body>',boot+'</body>');
    }
    const frame=document.getElementById('runFrame');
