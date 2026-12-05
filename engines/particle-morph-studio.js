@@ -84,7 +84,7 @@
   return new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:{value:0},uMorph:{value:1},uPoint:{value:Number(size.value)},uFlow:{value:Number(flow.value)/100},uHand:{value:new THREE.Vector3(0,0,0)},uForce:{value:0},uMode:{value:0},uScatter:{value:0},uPixelRatio:{value:Math.min(devicePixelRatio||1,1.5)},uFromForm:{value:0},uToForm:{value:0},uScale:{value:1}},
   vertexShader:`attribute vec3 target;attribute vec3 tint;attribute vec3 targetTint;attribute float motionPart;attribute float targetMotionPart;uniform float uTime,uMorph,uPoint,uFlow,uForce,uMode,uScatter,uPixelRatio,uFromForm,uToForm,uScale;uniform vec3 uHand;varying vec3 vColor;varying float vAlpha;
   void main(){vec3 p=mix(position,target,uMorph);float form=mix(uFromForm,uToForm,uMorph);float part=mix(motionPart,targetMotionPart,uMorph);float n=sin(p.x*5.1+uTime*.7)*cos(p.y*4.2-uTime*.55)+sin(p.z*7.0+uTime*.42);p+=vec3(n*.024,n*.029,n*.032)*uFlow;\n  if(form>.5&&form<1.5&&part>.5&&part<1.5){float flap=sin(uTime*5.2)*.22;p.y+=part*flap*(abs(p.x)+.2);p.z+=part*cos(uTime*5.2)*.16;}\n  if(form>1.5&&form<2.5&&part>1.5){float wing=sin(uTime*6.0)*.20;p.x*=1.0+wing;p.z+=cos(uTime*6.0)*.08;}
-  p*=uScale;vec3 d=p-uHand;float dist=length(d);float influence=exp(-dist*dist*3.6)*uForce;vec3 dir=normalize(d+vec3(.0001));if(uMode<.5)p+=dir*influence*.52;else p-=dir*influence*.42;
+  p*=uScale;vec3 d=p-uHand;float dist=length(d);float influence=exp(-dist*dist*3.6)*uForce;vec3 dir=normalize(d+vec3(.0001));if(uMode<.5)p+=dir*influence*.52;else if(uMode<1.5)p-=dir*influence*.42;else{vec3 tangent=normalize(vec3(-d.y,d.x,0.0)+vec3(.0001));p+=tangent*influence*.72+dir*influence*.12;}
   float swirl=sin(uTime*2.1+dist*8.0)*influence*.08;p+=vec3(-d.y,d.x,swirl)*swirl;
   p+=normalize(p+vec3(.001))*uScatter*.42*sin(uTime*2.5+position.x*13.0);
   vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(uPoint*uPixelRatio*(1.0+2.0/ max(1.0,-mv.z)),1.0,9.0);vColor=mix(tint,targetTint,uMorph);vAlpha=clamp(1.0+influence*.25,0.0,1.0);}`,
@@ -115,12 +115,13 @@
   const hand=lm[0],palm=hand[9],thumb=hand[4],index=hand[8],wrist=hand[0],pinch=Math.hypot(thumb.x-index.x,thumb.y-index.y)<.065;
   const open=[8,12,16,20].every(i=>Math.hypot(hand[i].x-wrist.x,hand[i].y-wrist.y)>.19);
   const fist=[8,12,16,20].every(i=>Math.hypot(hand[i].x-wrist.x,hand[i].y-wrist.y)<.16);
-  const nx=(.5-palm.x)*2.35,ny=(.5-palm.y)*1.7;
+  let cx=palm.x,cy=palm.y;if(handsSeen>1){cx=(palm.x+lm[1][9].x)*.5;cy=(palm.y+lm[1][9].y)*.5}
+  const nx=(.5-cx)*2.35,ny=(.5-cy)*1.7;
   handPos[0]=clamp(nx,-1.3,1.3);handPos[1]=clamp(ny,-1,1);handPos[2]=0;
-  handMode=pinch?1:0;handForce+=(1-handForce)*.34;if(fist&&!lastFist)scatterPulse=1;lastFist=fist;
+  handMode=handsSeen>1?2:(pinch?1:0);handForce+=(1-handForce)*.34;if(fist&&!lastFist)scatterPulse=1;lastFist=fist;
   const now=performance.now(),vx=hand.x-(onHandResults.prevX??hand.x);onHandResults.prevX=hand.x;
   if(Math.abs(vx)>.105&&now-lastSwipe>1450){lastSwipe=now;morphTo(shapes[(currentShape+1)%shapes.length]);}
-  if(open)say('OPEN PALM · PUSH PARTICLES');else if(pinch)say('PINCH · PULL PARTICLES');else if(fist)say('FIST · PARTICLE BURST');else say(handsSeen>1?'TWO HANDS · SHAPE THE CLOUD':'HAND FIELD · MOVE TO INTERACT');
+  if(handsSeen>1)say('DUAL HANDS · VORTEX FIELD');else if(open)say('OPEN PALM · PUSH PARTICLES');else if(pinch)say('PINCH · PULL PARTICLES');else if(fist)say('FIST · PARTICLE BURST');else say('HAND FIELD · MOVE TO INTERACT');
   if(handsSeen>1){const second=lm[1][9],span=Math.hypot(second.x-palm.x,second.y-palm.y);cloudScale=clamp(.78+span*1.35,.9,1.38)}else cloudScale+=(1-cloudScale)*.12;
   material.uniforms.uMode.value=handMode;lastHand=now;
  }
