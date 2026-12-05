@@ -178,7 +178,7 @@ test("Pixel Vanish uses person segmentation and rebuilds saved image fragments",
   assert.match(html, /SelfieSegmentation/);
   assert.match(html, /segmentationMask/);
   assert.match(html, /function beginVanish\(reform\)/);
-  assert.match(html, /vanishState='reforming'/);
+  assert.match(html, /reform\?'reforming':'vanishing'/);
   assert.match(html, /vanishState='gone'/);
   assert.match(html, /if\(!reform\|\|!vanishParticles\.length\)/);
 });
