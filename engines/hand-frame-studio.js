@@ -15,13 +15,17 @@
   const now=performance.now(),hands=res.multiHandLandmarks||[];
   if(hands.length<2){
    // Briefly hold the last reliable frame through a single missed detection.
-   if(now-lastValidAt>520){frame=null;say('SHOW BOTH HANDS AND FORM A RECTANGLE')}
+   if(now-lastValidAt>520){frame=null;smoothed=null;say(hands.length===1?'1 HAND FOUND · BRING YOUR OTHER HAND INTO VIEW':'SHOW BOTH HANDS · PALMS FACING CAMERA')}
    render();return;
   }
+  // Use the full hand silhouettes, not only four fingertip points.
+  // Fingertips alone often sit on almost the same horizontal line, producing
+  // a paper-thin box that the old minimum-height check rejected.
   const pts=[];
-  hands.slice(0,2).forEach(lm=>{[lm[8],lm[4]].forEach(p=>pts.push({x:1-p.x,y:p.y}))});
-  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),box={l:clamp(Math.min(...xs),0,1),r:clamp(Math.max(...xs),0,1),t:clamp(Math.min(...ys),0,1),b:clamp(Math.max(...ys),0,1)};
-  if(box.r-box.l<.12||box.b-box.t<.12){if(now-lastValidAt>420)frame=null;say('ADJUST YOUR HANDS TO FORM A WIDER FRAME');render();return}
+  hands.slice(0,2).forEach(lm=>lm.forEach(p=>pts.push({x:1-p.x,y:p.y})));
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),pad=.025;
+  const box={l:clamp(Math.min(...xs)-pad,0,1),r:clamp(Math.max(...xs)+pad,0,1),t:clamp(Math.min(...ys)-pad,0,1),b:clamp(Math.max(...ys)+pad,0,1)};
+  if(box.r-box.l<.16||box.b-box.t<.16){if(now-lastValidAt>520){frame=null;smoothed=null}say('MOVE BOTH HANDS FURTHER APART');render();return}
   const next={l:box.l,r:box.r,t:box.t,b:box.b};
   if(!smoothed)smoothed=next;
   else{
@@ -58,9 +62,9 @@
   if(f==='spot'){const g=ctx.createRadialGradient(x+fw/2,y+fh/2,Math.min(fw,fh)*.12,x+fw/2,y+fh/2,Math.max(fw,fh)*.72);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.8)');ctx.fillStyle=g;ctx.fillRect(x,y,fw,fh)}
   ctx.restore();if(fusion.fade>0){ctx.save();ctx.beginPath();ctx.rect(x,y,fw,fh);ctx.clip();ctx.fillStyle='rgba(0,0,0,'+Math.min(.72,fusion.fade*.72)+')';ctx.fillRect(x,y,fw,fh);ctx.restore()}ctx.save();ctx.strokeStyle='#8dff9a';ctx.lineWidth=2;ctx.shadowColor='#8dff9a';ctx.shadowBlur=12;ctx.strokeRect(x,y,fw,fh);ctx.restore();
  }
- async function loadHands(){if(!window.Hands)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js';s.onload=resolve;s.onerror=()=>reject(new Error('Hand tracking model failed to load'));document.head.appendChild(s)});tracker=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});tracker.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.62,minTrackingConfidence:.55});tracker.onResults(handleResults)}
- async function loop(now=0){if(!active)return;raf=requestAnimationFrame(loop);if(video.readyState>=2&&now-lastDetect>33&&!busy){lastDetect=now;busy=true;try{await tracker.send({image:video})}catch(e){say('TRACKING ERROR · '+e.message)}finally{busy=false}}if(now-lastRender>30){lastRender=now;render()}}
- async function startCamera(){if(active)return;start.disabled=true;say('LOADING HAND TRACKING…');try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera requires HTTPS and a supported browser');await loadHands();stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:540}},audio:false});video.srcObject=stream;await video.play();active=true;stage.classList.add('running');stop.disabled=false;say('CAMERA ACTIVE · FORM A RECTANGLE WITH BOTH HANDS');loop()}catch(e){say('START FAILED · '+e.message);start.disabled=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(tracker){tracker.close();tracker=null}}}
+ async function loadHands(){if(!window.Hands)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js';s.onload=resolve;s.onerror=()=>reject(new Error('Hand tracking model failed to load'));document.head.appendChild(s)});tracker=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});tracker.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.48,minTrackingConfidence:.48});tracker.onResults(handleResults)}
+ async function loop(now=0){if(!active)return;raf=requestAnimationFrame(loop);if(video.readyState>=2&&video.videoWidth>0&&now-lastDetect>33&&!busy){lastDetect=now;busy=true;try{await tracker.send({image:video})}catch(e){say('TRACKING ERROR · '+e.message)}finally{busy=false}}if(now-lastRender>30){lastRender=now;render()}}
+ async function startCamera(){if(active)return;start.disabled=true;say('LOADING HAND TRACKING…');try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera requires HTTPS and a supported browser');await loadHands();stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});video.srcObject=stream;await video.play();active=true;stage.classList.add('running');stop.disabled=false;say('CAMERA ACTIVE · FORM A RECTANGLE WITH BOTH HANDS');loop()}catch(e){say('START FAILED · '+e.message);start.disabled=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(tracker){tracker.close();tracker=null}}}
  function stopCamera(){active=false;if(raf)cancelAnimationFrame(raf);raf=0;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;if(tracker){tracker.close();tracker=null}frame=null;smoothed=null;lastValidAt=0;stage.classList.remove('running');stop.disabled=true;start.disabled=false;say('CAMERA OFF · PERMISSION NOT IN USE');render()}
  function leave(){stopCamera();root.classList.remove('active');$('home').style.setProperty('display','block','important');document.body.classList.remove('hand-frame-open')}
  window.openAKHandFrame=()=>{if(window.openAKAirDraw){}stopCamera();$('home').style.display='none';$('studio').classList.remove('active');$('liveCameraStudio').classList.remove('active');$('arCreativeStudio').classList.remove('active');$('airDrawStudio').classList.remove('active');root.classList.add('active');document.body.classList.add('hand-frame-open');say('READY · START CAMERA TO BEGIN')};
