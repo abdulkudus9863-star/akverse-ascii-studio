@@ -656,7 +656,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
    status.textContent='RUNNING '+selected.toUpperCase()+' · '+mode.toUpperCase()+' STUDIO PREVIEW';
   }catch(e){status.textContent='RUN FAILED · '+e.message}
  });
- document.getElementById('closePreview').addEventListener('click',()=>{document.getElementById('runFrame').srcdoc='';document.querySelector('.ide-editor').classList.remove('preview-visible');status.textContent='STUDIO PREVIEW CLOSED'});\n document.getElementById('ideSettingsToggle').addEventListener('click',()=>{const frame=document.getElementById('runFrame');if(!frame.srcdoc){status.textContent='RUN A STUDIO FIRST TO OPEN ITS SETTINGS';return}frame.contentWindow?.postMessage({type:'AKVERSE_TOGGLE_SETTINGS'},'*');status.textContent='STUDIO SETTINGS TOGGLED · ALL CONTROLS'});
+ document.getElementById('closePreview').addEventListener('click',()=>{document.getElementById('runFrame').srcdoc='';document.querySelector('.ide-editor').classList.remove('preview-visible');status.textContent='STUDIO PREVIEW CLOSED'});
+ document.getElementById('ideSettingsToggle').addEventListener('click',()=>{const frame=document.getElementById('runFrame');if(!frame.srcdoc){status.textContent='RUN A STUDIO FIRST TO OPEN ITS SETTINGS';return}frame.contentWindow?.postMessage({type:'AKVERSE_TOGGLE_SETTINGS'},'*');status.textContent='STUDIO SETTINGS TOGGLED · ALL CONTROLS'});
  window.addEventListener('message',event=>{if(event.source!==window.parent||event.data?.type!=='AKVERSE_SOURCE_BUNDLE'||!event.data.files)return;Object.assign(cache,event.data.files);load(selected)});
  document.querySelectorAll('.ide-file-tab').forEach(b=>b.addEventListener('click',()=>load(b.dataset.codeFile)));
  document.getElementById('idePreview').addEventListener('click',()=>document.getElementById('runSource').click());
