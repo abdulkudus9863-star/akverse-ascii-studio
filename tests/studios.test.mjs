@@ -42,7 +42,7 @@ function makeRuntime(overrides = {}) {
   let rafId = 0;
   const runtime = {
     $: (id) => els.get(id) || { value: "50", checked: false, textContent: "" },
-    ctx, img: { width: 640, height: 480 }, mode: "classic",
+    ctx, source: { width: 4, height: 4 }, img: { width: 640, height: 480 }, mode: "classic",
     lum: (r, g, b) => (r + g + b) / 3,
     chars: "@%#*+=-:. ",
     motionPoint: (x, y) => ({ x, y, alpha: 1 }),
