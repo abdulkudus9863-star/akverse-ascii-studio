@@ -7,7 +7,7 @@
  if(!root||root.dataset.ready==='1')return;root.dataset.ready='1';
  const video=$('rsVideo'),canvas=$('rsCanvas'),ctx=canvas.getContext('2d'),stage=$('rsStage');
  const status=$('rsStatus'),start=$('rsStart'),stop=$('rsStop'),size=$('rsSize'),sizeOut=$('rsSizeOut'),skeleton=$('rsSkeleton');
- let stream=null,hands=null,active=false,busy=false,raf=0,lastDetect=0,lastDraw=0,lastSeen=0,palm=null,smoothed=null,angle=0,particles=[],lastFrame=0,handVelocity=0,palmSideSign=0;
+ let stream=null,hands=null,active=false,busy=false,raf=0,lastDetect=0,lastDraw=0,lastSeen=0,palm=null,smoothed=null,angle=0,particles=[],lastFrame=0,handVelocity=0,palmSideSign=0,charge=0,charging=false,blasts=[];
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  function say(s){status.textContent=s}
  function resize(){const r=stage.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.75);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';ctx.setTransform(d,0,0,d,0,0);draw()}
@@ -23,10 +23,19 @@
   const palmNormalZ=(lm[5].x-lm[0].x)*(lm[17].y-lm[0].y)-(lm[5].y-lm[0].y)*(lm[17].x-lm[0].x);
   if(!palmSideSign&&Math.abs(palmNormalZ)>.00008)palmSideSign=Math.sign(palmNormalZ);
   const palmFacing=!palmSideSign||palmNormalZ*palmSideSign>.000035;
-  const next={x:1-center.x,y:center.y,angle:Math.atan2(across.y,across.x),tilt:Math.atan2(up.x,up.y),scale:clamp(Math.hypot(across.x,across.y)*2.35,.55,1.5),openness,palmFacing,landmarks:lm};
+  const palmWidth=Math.max(.001,Math.hypot(across.x,across.y)),pinchDistance=Math.hypot(lm[4].x-lm[8].x,lm[4].y-lm[8].y)/palmWidth;
+  const gesture=pinchDistance<.34?'PINCH':openness<.72?'FIST':openness>.92?'OPEN':'NEUTRAL';
+  const next={x:1-center.x,y:center.y,angle:Math.atan2(across.y,across.x),tilt:Math.atan2(up.x,up.y),scale:clamp(palmWidth*2.35,.55,1.5),openness,palmFacing,gesture,landmarks:lm};
   if(!smoothed)smoothed={...next};
   else{const delta=Math.hypot(next.x-smoothed.x,next.y-smoothed.y),a=clamp(.18+delta*2.2,.18,.52);handVelocity=handVelocity*.72+delta*.28;smoothed={...next,x:smoothed.x+(next.x-smoothed.x)*a,y:smoothed.y+(next.y-smoothed.y)*a,angle:smoothed.angle+(next.angle-smoothed.angle)*a,tilt:smoothed.tilt+(next.tilt-smoothed.tilt)*a,scale:smoothed.scale+(next.scale-smoothed.scale)*a,openness:smoothed.openness+(next.openness-smoothed.openness)*.2,landmarks:lm}}
-  palm=smoothed;lastSeen=now;say('PALM LOCKED · RASENGAN TRACKING ACTIVE');
+  palm=smoothed;lastSeen=now;
+  if(palmFacing){
+   if(gesture==='FIST'){charging=true;charge=clamp(charge+.018,0,1);say('RASENGAN CHARGING · '+Math.round(charge*100)+'%');}
+   else if(charging&&gesture==='OPEN'){if(charge>.16)blasts.push({x:(1-center.x),y:center.y,life:1,r:0,power:charge});charging=false;charge=0;say('RASENGAN RELEASED · ENERGY BURST');}
+   else if(gesture==='PINCH')say('PINCH CONTROL · PRECISION MODE');
+   else if(gesture==='OPEN')say('PALM LOCKED · FIST TO CHARGE · OPEN TO RELEASE');
+   else say('PALM TRACKING · MAKE A FIST TO CHARGE');
+  }else say('TURN YOUR PALM TOWARD THE CAMERA');
  }
  function draw(){
   if(!canvas.width)return;
@@ -42,12 +51,12 @@
    for(const p of lm){ctx.beginPath();ctx.arc((1-p.x)*w,p.y*h,2.2,0,Math.PI*2);ctx.fillStyle='#c4efff';ctx.fill()}
    ctx.restore();
   }
-  if(!palm.palmFacing){say('TURN YOUR PALM TOWARD THE CAMERA');return;}
+  if(!palm.palmFacing){charge=0;charging=false;say('TURN YOUR PALM TOWARD THE CAMERA');return;}
   const x=palm.x*w,y=palm.y*h,openness=palm.openness||.8;
-  const rad=Number(size.value)*palm.scale*(.78+openness*.30),motion=clamp(handVelocity*22,0,1);
-  angle+=.035+motion*.08;
+  const rad=Number(size.value)*palm.scale*(.78+openness*.30)*(1+charge*.62),motion=clamp(handVelocity*22,0,1);
+  angle+=.035+motion*.08+charge*.055;
   ctx.save();ctx.translate(x,y);ctx.rotate(palm.angle*.35);
-  const pulse=1+Math.sin(now*.006)*.055;
+  const pulse=1+Math.sin(now*.006)*.055+charge*.16;
   const aura=ctx.createRadialGradient(0,0,rad*.08,0,0,rad*2.25*pulse);
   aura.addColorStop(0,'rgba(75,195,255,.42)');aura.addColorStop(.32,'rgba(20,130,255,.25)');aura.addColorStop(.7,'rgba(0,75,255,.10)');aura.addColorStop(1,'rgba(0,30,120,0)');
   ctx.fillStyle=aura;ctx.beginPath();ctx.arc(0,0,rad*2.25*pulse,0,Math.PI*2);ctx.fill();
@@ -68,6 +77,9 @@
   ctx.save();ctx.globalCompositeOperation='lighter';for(const p of particles){p.a+=p.spin*(dt||16);p.life-=.009+motion*.012;const px=Math.cos(p.a)*p.r,py=Math.sin(p.a)*p.r*.68;ctx.globalAlpha=clamp(p.life,0,1);ctx.fillStyle='#a9efff';ctx.shadowColor='#35aaff';ctx.shadowBlur=10;ctx.beginPath();ctx.arc(px,py,p.size,0,Math.PI*2);ctx.fill()}ctx.restore();particles=particles.filter(p=>p.life>0);
   if(motion>.18){ctx.save();ctx.globalCompositeOperation='screen';for(let i=0;i<4;i++){const a=Math.random()*Math.PI*2,rr=rad*(1.2+Math.random()*.8);ctx.strokeStyle='rgba(75,190,255,.48)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);ctx.lineTo(Math.cos(a)*rr*(1+motion*.5),Math.sin(a)*rr*(1+motion*.5));ctx.stroke()}ctx.restore()}
   ctx.restore();
+  // Expanding release shockwaves are independent of the hand pose and fade smoothly.
+  ctx.save();ctx.globalCompositeOperation='screen';
+  for(const b of blasts){b.r+=(2.8+b.power*7);b.life-=.035;ctx.globalAlpha=clamp(b.life,0,1);for(let ring=0;ring<3;ring++){ctx.beginPath();ctx.arc(b.x*w,b.y*h,b.r*(.55+ring*.28),0,Math.PI*2);ctx.strokeStyle=ring===0?'rgba(205,247,255,.95)':'rgba(50,165,255,.72)';ctx.lineWidth=Math.max(1,3-ring*.6);ctx.shadowColor='#42baff';ctx.shadowBlur=18;ctx.stroke()}}ctx.restore();blasts=blasts.filter(b=>b.life>0);
  }
  async function loadHands(){
   if(!window.Hands)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js';s.onload=resolve;s.onerror=()=>reject(new Error('MediaPipe failed to load'));document.head.appendChild(s)});
@@ -76,7 +88,7 @@
  }
  async function loop(now=0){if(!active)return;raf=requestAnimationFrame(loop);if(video.readyState>=2&&video.videoWidth&&now-lastDetect>25&&!busy){lastDetect=now;busy=true;try{await hands.send({image:video})}catch(e){say('TRACKING ERROR · '+e.message)}finally{busy=false}}if(now-lastDraw>16){lastDraw=now;draw()}}
  async function startCamera(){if(active)return;palmSideSign=0;start.disabled=true;say('LOADING MEDIAPIPE HAND TRACKING…');try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera requires HTTPS and a supported browser');await loadHands();stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});video.srcObject=stream;await video.play();active=true;stage.classList.add('running');stop.disabled=false;say('CAMERA ACTIVE · SHOW YOUR OPEN PALM');loop()}catch(e){say('START FAILED · '+e.message);start.disabled=false;stream?.getTracks().forEach(t=>t.stop());stream=null;hands?.close();hands=null}}
- function stopCamera(){active=false;if(raf)cancelAnimationFrame(raf);raf=0;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;hands?.close();hands=null;palm=null;smoothed=null;particles=[];handVelocity=0;palmSideSign=0;lastSeen=0;stage.classList.remove('running');stop.disabled=true;start.disabled=false;say('CAMERA OFF · READY');draw()}
+ function stopCamera(){active=false;if(raf)cancelAnimationFrame(raf);raf=0;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;hands?.close();hands=null;palm=null;smoothed=null;particles=[];blasts=[];handVelocity=0;palmSideSign=0;charge=0;charging=false;lastSeen=0;stage.classList.remove('running');stop.disabled=true;start.disabled=false;say('CAMERA OFF · READY');draw()}
  function leave(){stopCamera();root.classList.remove('active');$('home').style.display='block';document.body.classList.remove('rasengan-open')}
  window.openAKRasengan=()=>{stopCamera();$('home').style.display='none';$('studio').classList.remove('active');for(const id of ['liveCameraStudio','arCreativeStudio','airDrawStudio','handFrameStudio'])$(id)?.classList.remove('active');root.classList.add('active');document.body.classList.add('rasengan-open');say('READY · START CAMERA TO BEGIN')};
  $('rsBack').addEventListener('click',leave);start.addEventListener('click',startCamera);stop.addEventListener('click',stopCamera);
