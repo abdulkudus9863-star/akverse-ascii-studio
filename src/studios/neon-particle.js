@@ -1,7 +1,8 @@
 /* Studio renderer; dependencies are injected through runtime. */
 export function createNeonParticleStudio(runtime) {
   if (!runtime || typeof runtime !== "object") throw new TypeError("A runtime dependency object is required.");
-  const { $, ctx, lum, raf, img, source, canvas, mode, animation, frame, touchEvents, touchTrail, activePointer, addTouch, stop, clearTouchState, requestFrame, cancelFrame } = runtime;
+  const { $, ctx, lum, img, mode, animation, frame, touchEvents, touchTrail, activePointer, addTouch, stop, clearTouchState, requestFrame, cancelFrame, chars, motionPoint, magnetPoint, paintTouch, warpPortraitPixels, animationLabel, frameGap, animationStyle, easeOut, livingPointer, brushRadius, paintRasterFrame, rasterHasInteraction, document, performance, requestAnimationFrame, cancelAnimationFrame } = runtime;
+  let raf = runtime.raf || 0;
   function particles(cols,rows,data,animate){
 const w=$('canvas').width,h=$('canvas').height,cw=w/cols,ch=h/rows,points=[];
 for(let i=0;i<cols*rows;i++){const p=i*4,r=data[p],g=data[p+1],b=data[p+2],v=lum(r,g,b);if(v<18)continue;points.push({x:(i%cols)*cw+cw/2,y:Math.floor(i/cols)*ch+ch/2,r,g,b,v,seed:(i*9301+49297)%233280/233280*6.28,index:i})}
