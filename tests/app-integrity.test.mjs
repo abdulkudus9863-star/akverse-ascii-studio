@@ -171,7 +171,7 @@ test("one-hand gestures create coloured camera-image fragments", () => {
   assert.match(cameraEngine, /function handData\(/);
   assert.match(cameraEngine, /function captureFragments\(/);
   assert.match(cameraEngine, /function spawnTrail\(/);
-  assert.match(cameraEngine, /effectMode===\'gravity\'&&hand\.fist/);
+  assert.match(cameraEngine, /effectMode==='gravity'&&hand\.fist/);
   assert.match(cameraEngine, /effectMode==='explosion'/);
   assert.match(cameraEngine, /effectMode==='trail'/);
   assert.match(cameraEngine, /effectMode==='touch'/);
@@ -181,7 +181,7 @@ test("one-hand gestures create coloured camera-image fragments", () => {
   assert.match(cameraEngine, /lastPinch/);
 });
 test("dual-hand control responds to changing hand distance", () => {
-  assert.match(cameraEngine, /effectMode===\'dual\'&&detected\.length===2/);
+  assert.match(cameraEngine, /effectMode==='dual'&&detected\.length===2/);
   assert.match(cameraEngine, /sep-lastDistance/);
   assert.match(cameraEngine, /attractor=center/);
 });
@@ -205,6 +205,6 @@ test("Live Camera Studio is a dedicated source module shown in Code Workspace", 
   assert.match(html, /<script src="\/engines\/live-camera-studio\.js"><\/script>/);
   assert.match(html, /name==='engines\/live-camera-studio\.js'/);
   assert.match(cameraEngine, /data-camera-effect/);
-  assert.match(html, /engines\\/live-camera-studio\\.js':'livecamera/);
+  assert.match(html, /engines\/live-camera-studio\.js':'livecamera/);
   assert.match(html, /selectedMode==="livecamera"/);
 });
