@@ -850,10 +850,12 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
  const set=(active)=>{
   document.body.classList.toggle('portrait-fullscreen',active);
   button.setAttribute('aria-pressed',String(active));
-  button.setAttr<script src="/engines/live-camera-studio.js"></script>ticles=[];attractor=null}setStatus('ready',auto.checked?'AUTOMATIC GESTURES · ON':'AUTOMATIC GESTURES · OFF')});
- const cameraState=$('cameraState');
- new MutationObserver(()=>{if(/PERMISSION DENIED|CAMERA ERROR|CAMERA CLOSED/.test(cameraState.textContent))stopTracking()}).observe(cameraState,{childList:true,characterData:true,subtree:true});
- window.addEventListener('pagehide',stopTracking);
+  button.setAttribute('aria-label',active?'Exit full-screen portrait':'View portrait full screen');
+  button.textContent=active?'✕ EXIT FULL SCREEN':'⛶ FULL SCREEN';
+ };
+ button.addEventListener('click',()=>set(!document.body.classList.contains('portrait-fullscreen')));
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.body.classList.contains('portrait-fullscreen'))set(false)});
 })();
 </script>
+<script src="/engines/live-camera-studio.js"></script>
 </body></html>
