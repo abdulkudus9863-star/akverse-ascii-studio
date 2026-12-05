@@ -7,7 +7,7 @@
  if(!root||root.dataset.ready==='1')return;root.dataset.ready='1';
  const video=$('rsVideo'),canvas=$('rsCanvas'),ctx=canvas.getContext('2d'),stage=$('rsStage');
  const status=$('rsStatus'),start=$('rsStart'),stop=$('rsStop'),size=$('rsSize'),sizeOut=$('rsSizeOut'),skeleton=$('rsSkeleton');
- let stream=null,hands=null,active=false,busy=false,raf=0,lastDetect=0,lastDraw=0,lastSeen=0,palm=null,smoothed=null,angle=0,particles=[],lastFrame=0,handVelocity=0;
+ let stream=null,hands=null,active=false,busy=false,raf=0,lastDetect=0,lastDraw=0,lastSeen=0,palm=null,smoothed=null,angle=0,particles=[],lastFrame=0,handVelocity=0,palmSideSign=0;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  function say(s){status.textContent=s}
  function resize(){const r=stage.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.75);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';ctx.setTransform(d,0,0,d,0,0);draw()}
@@ -19,7 +19,11 @@
   const across={x:lm[5].x-lm[17].x,y:lm[5].y-lm[17].y};
   const up={x:lm[9].x-lm[0].x,y:lm[9].y-lm[0].y};
   const openness=clamp(([4,8,12,16,20].reduce((v,i)=>v+Math.hypot(lm[i].x-lm[0].x,lm[i].y-lm[0].y),0)/5)/Math.max(.001,Math.hypot(across.x,across.y))*1.35,.25,1.25);
-  const next={x:1-center.x,y:center.y,angle:Math.atan2(across.y,across.x),tilt:Math.atan2(up.x,up.y),scale:clamp(Math.hypot(across.x,across.y)*2.35,.55,1.5),openness,landmarks:lm};
+  // Calibrate the visible palm side on the first clear frame. The projected palm normal reverses when the hand is turned over.
+  const palmNormalZ=(lm[5].x-lm[0].x)*(lm[17].y-lm[0].y)-(lm[5].y-lm[0].y)*(lm[17].x-lm[0].x);
+  if(!palmSideSign&&Math.abs(palmNormalZ)>.00008)palmSideSign=Math.sign(palmNormalZ);
+  const palmFacing=!palmSideSign||palmNormalZ*palmSideSign>.000035;
+  const next={x:1-center.x,y:center.y,angle:Math.atan2(across.y,across.x),tilt:Math.atan2(up.x,up.y),scale:clamp(Math.hypot(across.x,across.y)*2.35,.55,1.5),openness,palmFacing,landmarks:lm};
   if(!smoothed)smoothed={...next};
   else{const delta=Math.hypot(next.x-smoothed.x,next.y-smoothed.y),a=clamp(.18+delta*2.2,.18,.52);handVelocity=handVelocity*.72+delta*.28;smoothed={...next,x:smoothed.x+(next.x-smoothed.x)*a,y:smoothed.y+(next.y-smoothed.y)*a,angle:smoothed.angle+(next.angle-smoothed.angle)*a,tilt:smoothed.tilt+(next.tilt-smoothed.tilt)*a,scale:smoothed.scale+(next.scale-smoothed.scale)*a,openness:smoothed.openness+(next.openness-smoothed.openness)*.2,landmarks:lm}}
   palm=smoothed;lastSeen=now;say('PALM LOCKED · RASENGAN TRACKING ACTIVE');
@@ -38,6 +42,7 @@
    for(const p of lm){ctx.beginPath();ctx.arc((1-p.x)*w,p.y*h,2.2,0,Math.PI*2);ctx.fillStyle='#c4efff';ctx.fill()}
    ctx.restore();
   }
+  if(!palm.palmFacing){say('TURN YOUR PALM TOWARD THE CAMERA');return;}
   const x=palm.x*w,y=palm.y*h,openness=palm.openness||.8;
   const rad=Number(size.value)*palm.scale*(.78+openness*.30),motion=clamp(handVelocity*22,0,1);
   angle+=.035+motion*.08;
