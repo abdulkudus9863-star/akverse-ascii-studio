@@ -1044,7 +1044,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
    }
    previous.set(hand.id,{x,y});
    if(effectMode==='explosion'&&auto.checked&&hand.open&&!lastOpen.has(hand.id)&&now-lastBurst>650){captureFragments(x*canvas.width,y*canvas.height,760,1.5);lastBurst=now}
-   if(effectMode==='gravity'&&hand.fist){attractor={x:x*canvas.width,y:y*canvas.height};if(auto.checked&&!lastFist.has(hand.id)){for(const p of particles){p.vx+=(attractor.x-p.x)*.025;p.vy+=(attractor.y-p.y)*.025}}}
+   if(effectMode==='gravity'&&hand.fist){attractor={x:x*canvas.width,y:y*canvas.height};if(auto.checked&&!lastFist.has(hand.id)){captureFragments(attractor.x,attractor.y,850,.55);for(const p of particles){p.vx+=(attractor.x-p.x)*.025;p.vy+=(attractor.y-p.y)*.025}}}
    if(effectMode==='trail'&&auto.checked&&hand.pinch)spawnTrail(x,y,0,0);
   }
   for(const key of [...previous.keys()])if(!detected.some(hand=>hand.id===key))previous.delete(key);
@@ -1079,9 +1079,11 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
  }
  function beginVanish(reform){
   if(!canvas.width||!canvas.height)return;
-  const w=canvas.width,h=canvas.height,step=Math.max(4,Math.ceil(Math.sqrt(w*h/2600))),snap=document.createElement('canvas');snap.width=w;snap.height=h;snap.getContext('2d').drawImage(canvas,0,0);
-  const d=snap.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;vanishParticles=[];
-  for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){const i=(y*w+x)*4;if(d[i+3]<15)continue;const a=Math.random()*Math.PI*2,s=(.7+Math.random()*3.8);vanishParticles.push({x,y,ox:x,oy:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,c:'rgb('+d[i]+','+d[i+1]+','+d[i+2]+')',size:step})}
+  if(!reform||!vanishParticles.length){
+   const w=canvas.width,h=canvas.height,step=Math.max(4,Math.ceil(Math.sqrt(w*h/2600))),snap=document.createElement('canvas');snap.width=w;snap.height=h;snap.getContext('2d').drawImage(canvas,0,0);
+   const d=snap.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;vanishParticles=[];
+   for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){const i=(y*w+x)*4;if(d[i+3]<15)continue;const a=Math.random()*Math.PI*2,s=(.7+Math.random()*3.8);vanishParticles.push({x,y,ox:x,oy:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,c:'rgb('+d[i]+','+d[i+1]+','+d[i+2]+')',size:step})}
+  }
   vanishState=reform?'reforming':'vanishing';vanishStarted=performance.now();
  }
  function drawVanish(ctx,w,h,time){
@@ -1095,7 +1097,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
    ctx.fillStyle=part.c;ctx.globalAlpha=vanishState==='vanishing'?1-q*.18:.25+.75*q;ctx.fillRect(x,y,part.size,part.size);
   }
   ctx.globalAlpha=1;
-  if(p>=1){if(vanishState==='vanishing'){vanishState='gone';vanishParticles=[]}else{vanishState='visible';vanishParticles=[]}}
+  if(p>=1){if(vanishState==='vanishing'){vanishState='gone'}else{vanishState='visible';vanishParticles=[]}}
   return true;
  }
  function draw(ctx,w,h){
@@ -1134,6 +1136,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
   finally{busy=false}
  }
  async function initSegmentation(){
+  if(segmentation)return;
   try{
    await loadSegmentation();if(!active||effectMode!=='vanish')return;
    segmentation=new window.SelfieSegmentation({locateFile:file=>SEG_CDN+file});
@@ -1150,7 +1153,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
   effectMode=mode;particles=[];attractor=null;lastDistance=null;previous.clear();lastOpen.clear();lastFist.clear();
   modeButtons.forEach(b=>{const on=b.dataset.cameraEffect===mode;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});
   if(mode==='vanish'){if(active)initSegmentation();setStatus('loading','PIXEL VANISH · CHECKING PERSON PRESENCE…')}
-  else{vanishState='visible';vanishParticles=[];setStatus('ready','EFFECT SELECTED · '+mode.toUpperCase()+' · SHOW YOUR HAND')}
+  else{vanishState='visible';vanishParticles=[];personPresent=true;setStatus('ready','EFFECT SELECTED · '+mode.toUpperCase()+' · SHOW YOUR HAND')}
  }
  function stopTracking(){
   active=false;detected=[];previous.clear();particles=[];vanishParticles=[];vanishState='visible';lastOpen.clear();lastFist.clear();lastDistance=null;attractor=null;
