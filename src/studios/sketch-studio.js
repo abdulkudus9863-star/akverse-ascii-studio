@@ -1,7 +1,8 @@
 /* Studio renderer; dependencies are injected through runtime. */
 export function createSketchStudio(runtime) {
   if (!runtime || typeof runtime !== "object") throw new TypeError("A runtime dependency object is required.");
-  const { $, ctx, lum, raf, img, source, canvas, mode, animation, frame, touchEvents, touchTrail, activePointer, addTouch, stop, clearTouchState, requestFrame, cancelFrame } = runtime;
+  const { $, ctx, lum, img, mode, animation, frame, touchEvents, touchTrail, activePointer, addTouch, stop, clearTouchState, requestFrame, cancelFrame, chars, motionPoint, magnetPoint, paintTouch, warpPortraitPixels, animationLabel, frameGap, animationStyle, easeOut, livingPointer, brushRadius, paintRasterFrame, rasterHasInteraction, document, performance, requestAnimationFrame, cancelAnimationFrame } = runtime;
+  let raf = runtime.raf || 0;
   function sketchStudio(cols,rows,data){
  const scale=$('canvas').width/cols;ctx.fillStyle='#e7e5dc';ctx.fillRect(0,0,$('canvas').width,$('canvas').height);
  const gray=new Float32Array(cols*rows);for(let i=0;i<gray.length;i++)gray[i]=.2126*data[i*4]+.7152*data[i*4+1]+.0722*data[i*4+2];
