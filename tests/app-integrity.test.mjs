@@ -135,15 +135,15 @@ test("Live Camera Studio supports ASCII, pixel and matrix render modes", () => {
   assert.match(html, /requestAnimationFrame\(drawFrame\)/);
 });
 
-test("pixel disintegration effects cover both buttons and portraits", () => {
-  assert.match(html, /id="pixelButtonDemo"/);
-  assert.match(html, /id="pixelPortraitDemo"/);
-  assert.match(html, /function dissolveButton\(\)/);
-  assert.match(html, /function dissolvePortrait\(\)/);
+test("pixel disintegration effects are exclusive to Live Camera Studio", () => {
+  assert.doesNotMatch(html, /id="pixelButtonDemo"/);
+  assert.doesNotMatch(html, /id="pixelPortraitDemo"/);
+  assert.match(html, /id="cameraPixelButton"/);
+  assert.match(html, /id="cameraPixelPortrait"/);
+  assert.match(html, /function dissolveLiveImage\(\)/);
   assert.match(html, /button\.addEventListener\('click',dissolveButton\)/);
-  assert.match(html, /portraitButton\.addEventListener\('click',dissolvePortrait\)/);
+  assert.match(html, /portraitButton\.addEventListener\('click',dissolveLiveImage\)/);
+  assert.match(html, /max\(w,h\)/);
   assert.match(html, /prefers-reduced-motion: reduce/);
-  assert.match(html, /portrait\.style\.visibility='hidden'/);
-  assert.match(html, /portrait\.style\.visibility=''/);
-  assert.match(html, /maxParts=6500/);
+  assert.match(html, /camera-pixel-overlay/);
 });
