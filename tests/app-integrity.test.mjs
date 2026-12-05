@@ -79,3 +79,10 @@ test("RUN launches only the selected studio instead of the studio gallery", () =
   assert.match(html, /if\(back\)back\.style\.display="none"/);
   assert.match(html, /if\(switcher\)switcher\.style\.display="none"/);
 });
+
+test("selected studio runner emits a valid closing script tag and launches immediately", () => {
+  assert.ok(html.includes(String.raw`<\/scr'+'ipt>`));
+  assert.ok(!html.includes(String.raw`<\\/scr'+'ipt>`));
+  assert.match(html, /launchSelectedStudio\(\);/);
+  assert.match(html, /window\.openAKStudio\(selectedMode\)/);
+});
