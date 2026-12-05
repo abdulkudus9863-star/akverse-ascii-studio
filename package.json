@@ -1,0 +1,8 @@
+{
+  "name": "akverse-ascii-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:studios": "node --test tests/studios.test.mjs"
+  }
+}
