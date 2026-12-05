@@ -124,9 +124,9 @@ test("Open App action stays visible in narrow mobile editor layouts", () => {
 test("Live Camera Studio is isolated and requests camera only after Start", () => {
   assert.match(html, /id="liveCameraStudio"/);
   assert.match(html, /id="cameraStart"/);
-  assert.match(cameraEngine, /navigator\\.mediaDevices\\.getUserMedia/);
-  assert.match(cameraEngine, /addEventListener\\('click',startCamera\\)/);
-  assert.match(cameraEngine, /track\\.stop\\(\\)/);
+  assert.match(cameraEngine, /navigator\.mediaDevices\.getUserMedia/);
+  assert.match(cameraEngine, /addEventListener\('click',startCamera\)/);
+  assert.match(cameraEngine, /track\.stop\(\)/);
   assert.match(html, /processed locally on your device/i);
   assert.match(html, /data-mode="livecamera"/);
 });
@@ -134,7 +134,7 @@ test("Live Camera Studio supports ASCII, pixel and matrix render modes", () => {
   assert.match(html, /value="ascii"/);
   assert.match(html, /value="blocks"/);
   assert.match(html, /value="matrix"/);
-  assert.match(cameraEngine, /requestAnimationFrame\\(drawFrame\\)/);
+  assert.match(cameraEngine, /requestAnimationFrame\(drawFrame\)/);
 });
 
 test("pixel disintegration effects are exclusive to Live Camera Studio", () => {
@@ -142,10 +142,10 @@ test("pixel disintegration effects are exclusive to Live Camera Studio", () => {
   assert.doesNotMatch(html, /id="pixelPortraitDemo"/);
   assert.match(html, /id="cameraPixelButton"/);
   assert.match(html, /id="cameraPixelPortrait"/);
-  assert.match(cameraEngine, /function dissolveLiveImage\\(\\)/);
-  assert.match(cameraEngine, /button\\.addEventListener\\('click',dissolveButton\\)/);
-  assert.match(cameraEngine, /portraitButton\\.addEventListener\\('click',dissolveLiveImage\\)/);
-  assert.match(cameraEngine, /max\\(w,h\\)/);
+  assert.match(cameraEngine, /function dissolveLiveImage\(\)/);
+  assert.match(cameraEngine, /button\.addEventListener\('click',dissolveButton\)/);
+  assert.match(cameraEngine, /portraitButton\.addEventListener\('click',dissolveLiveImage\)/);
+  assert.match(cameraEngine, /max\(w,h\)/);
   assert.match(html, /prefers-reduced-motion: reduce/);
   assert.match(cameraEngine, /camera-pixel-overlay/);
 });
@@ -167,11 +167,11 @@ test("Live Camera Studio offers nine selectable image-fragment and hand effects"
 });
 test("one-hand gestures create coloured camera-image fragments", () => {
   assert.match(cameraEngine, /maxNumHands:2/);
-  assert.match(cameraEngine, /hands\\.onResults\\(onResults\\)/);
-  assert.match(cameraEngine, /function handData\\(/);
-  assert.match(cameraEngine, /function captureFragments\\(/);
-  assert.match(cameraEngine, /function spawnTrail\\(/);
-  assert.match(cameraEngine, /effectMode===\'gravity\'&&hand\\.fist/);
+  assert.match(cameraEngine, /hands\.onResults\(onResults\)/);
+  assert.match(cameraEngine, /function handData\(/);
+  assert.match(cameraEngine, /function captureFragments\(/);
+  assert.match(cameraEngine, /function spawnTrail\(/);
+  assert.match(cameraEngine, /effectMode===\'gravity\'&&hand\.fist/);
   assert.match(cameraEngine, /effectMode==='explosion'/);
   assert.match(cameraEngine, /effectMode==='trail'/);
   assert.match(cameraEngine, /effectMode==='touch'/);
@@ -181,22 +181,28 @@ test("one-hand gestures create coloured camera-image fragments", () => {
   assert.match(cameraEngine, /lastPinch/);
 });
 test("dual-hand control responds to changing hand distance", () => {
-  assert.match(cameraEngine, /effectMode===\'dual\'&&detected\\.length===2/);
+  assert.match(cameraEngine, /effectMode===\'dual\'&&detected\.length===2/);
   assert.match(cameraEngine, /sep-lastDistance/);
   assert.match(cameraEngine, /attractor=center/);
 });
 test("Pixel Vanish uses person segmentation and rebuilds saved image fragments", () => {
   assert.match(cameraEngine, /SelfieSegmentation/);
   assert.match(cameraEngine, /segmentationMask/);
-  assert.match(cameraEngine, /function beginVanish\\(reform\\)/);
-  assert.match(cameraEngine, /reform\\?\'reforming\':\'vanishing\'/);
+  assert.match(cameraEngine, /function beginVanish\(reform\)/);
+  assert.match(cameraEngine, /reform\?\'reforming\':\'vanishing\'/);
   assert.match(cameraEngine, /vanishState='gone'/);
-  assert.match(cameraEngine, /if\\(!reform\\|\\|!vanishParticles\\.length\\)/);
+  assert.match(cameraEngine, /if\(!reform\|\|!vanishParticles\.length\)/);
 });
 test("hand tracking remains opt-in to camera permission and has a graceful load failure", () => {
-  assert.match(cameraEngine, /start\\.addEventListener\\('click'/);
-  assert.match(cameraEngine, /loadScript\\(CDN\\+\'hands\\.js\'/);
+  assert.match(cameraEngine, /start\.addEventListener\('click'/);
+  assert.match(cameraEngine, /loadScript\(CDN\+\'hands\.js\'/);
   assert.match(cameraEngine, /HAND TRACKING UNAVAILABLE/);
-  assert.match(cameraEngine, /hands\\.close\\(\\)/);
-  assert.match(cameraEngine, /track\\.stop\\(\\)/);
+  assert.match(cameraEngine, /hands\.close\(\)/);
+  assert.match(cameraEngine, /track\.stop\(\)/);
+});
+test("Live Camera Studio is a dedicated source module shown in Code Workspace", () => {
+  assert.match(html, /data-code-file="engines\/live-camera-studio\.js"/);
+  assert.match(html, /<script src="\/engines\/live-camera-studio\.js"><\/script>/);
+  assert.match(html, /name==='engines\/live-camera-studio\.js'/);
+  assert.match(cameraEngine, /data-camera-effect/);
 });
