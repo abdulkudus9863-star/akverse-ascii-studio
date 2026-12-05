@@ -1,0 +1,40 @@
+# AKVERSE ASCII STUDIO
+
+A browser-based creative coding studio by AKVERSE Technologies for transforming photographs into ASCII art and interactive visual portraits.
+
+**Live app:** https://akverse-ascii-studio.vercel.app
+
+## Studios
+
+- Classic ASCII — photographs rendered with character-based art.
+- Neon Particle — portraits formed from animated particles.
+- Living Portrait — animated ASCII portrait with breathing, blinking and cursor-follow effects.
+- Magic Brush — reveal the original colour photograph through a monochrome ASCII layer.
+- Pixel, Sketch, Glitch, Halftone and Typography — additional visual treatments.
+
+## Interactions
+
+- Four formation animations: Fly In, Spiral, Scan Reveal and Explosion Assemble.
+- Five touch effects: Particle Burst, Ripple Wave, Magnetic Pull, Electric Shockwave and Touch Trail.
+- Portrait preview, fullscreen mode, replay, reset and PNG export.
+- Responsive layout and installable Progressive Web App support.
+
+## Run locally
+
+This project is a static browser application. Open `index.html` in a modern browser or serve the repository with a local static web server.
+
+## Privacy
+
+Image processing is designed to run in the browser. The app accepts JPG, PNG and WebP images and processes them client-side; it does not require an account.
+
+## Repository contents
+
+- `index.html` — production application.
+- `sw.js` — service worker (production cache version v31).
+- `icon.svg` — application icon.
+
+The live production build is the reference for the current interface and behavior.
+
+---
+
+Developed by **AKVERSE Technologies**.
