@@ -1,17 +1,32 @@
-# Source layout
+# Source layout and modularization
 
-This branch introduces a safe, reviewable source organization for AKVERSE ASCII STUDIO.
+This branch contains a safe, reviewable modularization pass for AKVERSE ASCII STUDIO.
 
-## Directories
+## Structure
 
-- `src/studios/` — one source snapshot per visual studio renderer.
-- `src/runtime/` — shared raster animation/touch rendering logic.
-- `docs/` — project architecture and maintenance notes.
+- `src/studios/` — nine individual renderer factories:
+  - Classic ASCII
+  - Neon Particle
+  - Living Portrait
+  - Magic Brush
+  - Pixel
+  - Sketch
+  - Glitch
+  - Halftone
+  - Typography
+- `src/runtime/` — shared raster animation/touch renderer factory.
+- `docs/` — architecture and integration notes.
 
-## Important compatibility note
+## Dependency injection
 
-The production app remains served by the existing root `index.html`. The JavaScript functions in this branch were extracted from the verified production source without changing their implementation. They are organized snapshots, not yet imported ES modules: several rely on shared globals and runtime state declared in the current application. This branch deliberately does not replace the live entry point or change Vercel deployment behavior.
+Each renderer now exports a factory that accepts a `runtime` dependency object and returns its renderer function. The shared raster runtime follows the same pattern. This makes the dependencies explicit at the module boundary rather than relying on implicit page globals.
 
-## Safe next refactor
+## Integration status
 
-Before converting these snapshots into ES modules, identify and explicitly pass their shared dependencies (canvas/context, source image, luminance helper, animation state, pointer/touch state and UI controls). Then add a browser smoke test for every studio, all four formation animations and all five touch effects. Only after those tests pass should the modular entry point replace the inline production script.
+The root `index.html` remains the unchanged production entry point. These ES modules are not yet imported by the page. The original production app remains the compatibility reference while the runtime dependency contract is audited and wired.
+
+Before changing the production entry point:
+1. Confirm each factory's exact runtime dependencies against the current inline app code.
+2. Build a single runtime adapter that supplies those dependencies.
+3. Add browser tests for all nine studios, four formation animations, five touch effects, image upload, PNG export, fullscreen, and mobile layout.
+4. Verify the app on desktop and Android before merging this branch.
