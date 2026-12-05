@@ -99,3 +99,10 @@ test("Open App presents the selected studio in a full-screen overlay and can ret
   assert.match(html, /#ideAppOverlay\{position:fixed;inset:0/);
   assert.match(html, /ideAppSettings.*AKVERSE_TOGGLE_SETTINGS/s);
 });
+
+test("Open App action stays visible in narrow mobile editor layouts", () => {
+  assert.match(html, /id="ideOpenApp"/);
+  assert.match(html, /\.ide-editor-actions #ideOpenApp\{display:inline-flex!important/);
+  assert.match(html, /grid-template-columns:1fr 1fr!important/);
+  assert.match(html, /white-space:nowrap!important/);
+});
