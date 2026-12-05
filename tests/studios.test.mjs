@@ -10,6 +10,7 @@ import { createSketchStudio } from "../src/studios/sketch-studio.js";
 import { createGlitchStudio } from "../src/studios/glitch-studio.js";
 import { createHalftoneStudio } from "../src/studios/halftone-studio.js";
 import { createTypographyStudio } from "../src/studios/typography-studio.js";
+import { createLiquidMosaicStudio } from "../src/studios/liquid-mosaic.js";
 import { createRasterStudioRuntime } from "../src/runtime/render-raster-studio.js";
 import { createStudioRuntime } from "../src/runtime/create-studio-runtime.js";
 
