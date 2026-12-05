@@ -92,7 +92,7 @@
   if(handTracker){handTracker.close();handTracker=null}if(faceTracker){faceTracker.close();faceTracker=null}
   if(stage)stage.classList.remove('ar-running');handCtx.clearRect(0,0,1,1);held=null;lastPinch=false;lastPoint=null;start.disabled=false;stop.disabled=true;setStatus('CAMERA STOPPED · YOUR CAMERA IS OFF');
  }
- function leave(){stopCamera();root.classList.remove('active');$('home').style.display='block';$('studio').classList.remove('active');$('liveCameraStudio').classList.remove('active');document.body.classList.remove('ar-studio-open')}
+ function leave(){stopCamera();root.classList.remove('active');$('home').style.setProperty('display','block','important');$('studio').classList.remove('active');$('liveCameraStudio').classList.remove('active');document.body.classList.remove('ar-studio-open')}
  window.openAKARStudio=()=>{stopCamera();$('home').style.display='none';$('studio').classList.remove('active');$('liveCameraStudio').classList.remove('active');root.classList.add('active');document.body.classList.add('ar-studio-open');showPlanet(selected);setStatus('READY · START CAMERA TO ENTER AR');};
  start.addEventListener('click',startCamera);stop.addEventListener('click',stopCamera);
  $('arBack').addEventListener('click',leave);
