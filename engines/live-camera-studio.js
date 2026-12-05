@@ -1,7 +1,5 @@
 /* AKVERSE ASCII STUDIO · LIVE CAMERA ENGINE */
-
 /* Camera rendering, pixel disintegration, hand tracking and nine gesture effects. */
-
 (()=>{
  const $=id=>document.getElementById(id),section=$('liveCameraStudio'),video=$('cameraVideo'),canvas=$('cameraCanvas'),ctx=canvas.getContext('2d',{alpha:false}),source=document.createElement('canvas'),sctx=source.getContext('2d',{willReadFrequently:true});
  let stream=null,raf=0,lastFrame=0,facing='user',running=false;
