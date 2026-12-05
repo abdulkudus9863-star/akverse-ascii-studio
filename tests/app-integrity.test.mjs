@@ -48,7 +48,7 @@ test("local image upload restrictions remain intact", () => {
 });
 
 test("service worker cache version is advanced for installed clients", () => {
-  assert.match(serviceWorker, /akverse-ascii-studio-v34/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v36/);
 });
 
 test("selected studio Run opens a side-by-side live preview", () => {
@@ -133,4 +133,17 @@ test("Live Camera Studio supports ASCII, pixel and matrix render modes", () => {
   assert.match(html, /value="blocks"/);
   assert.match(html, /value="matrix"/);
   assert.match(html, /requestAnimationFrame\(drawFrame\)/);
+});
+
+test("pixel disintegration effects cover both buttons and portraits", () => {
+  assert.match(html, /id="pixelButtonDemo"/);
+  assert.match(html, /id="pixelPortraitDemo"/);
+  assert.match(html, /function dissolveButton\(\)/);
+  assert.match(html, /function dissolvePortrait\(\)/);
+  assert.match(html, /button\.addEventListener\('click',dissolveButton\)/);
+  assert.match(html, /portraitButton\.addEventListener\('click',dissolvePortrait\)/);
+  assert.match(html, /prefers-reduced-motion: reduce/);
+  assert.match(html, /portrait\.style\.visibility='hidden'/);
+  assert.match(html, /portrait\.style\.visibility=''/);
+  assert.match(html, /maxParts=6500/);
 });
