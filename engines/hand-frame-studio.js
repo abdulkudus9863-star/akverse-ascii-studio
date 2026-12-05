@@ -5,6 +5,7 @@
  const $=id=>document.getElementById(id),root=$('handFrameStudio');if(!root||root.dataset.ready==='1')return;root.dataset.ready='1';
  const video=$('hfVideo'),canvas=$('hfCanvas'),ctx=canvas.getContext('2d'),stage=$('hfStage'),status=$('hfStatus'),start=$('hfStart'),stop=$('hfStop');
  const filter=$('hfFilter'),intensity=$('hfIntensity'),intensityOut=$('hfIntensityOut'),beat=$('hfBeat');
+ if(filter&&!filter.querySelector('option[value="fusion"]')){const option=document.createElement('option');option.value='fusion';option.textContent='FUSION · ALL EFFECTS';filter.appendChild(option)}
  let stream=null,tracker=null,active=false,raf=0,busy=false,lastDetect=0,lastRender=0,frame=null,smoothed=null,lastValidAt=0,face=null,mode='grid';
  const off=document.createElement('canvas'),octx=off.getContext('2d',{willReadFrequently:true});
  function say(s){status.textContent=s}
@@ -42,17 +43,28 @@
   const d=Math.min(devicePixelRatio||1,2),ow=off.width,oh=off.height;
   octx.translate(ow,0);octx.scale(-1,1);
   const f=filterName(),v=Number(intensity.value)/100;
-  if(f==='heat')octx.filter='contrast('+(1.5+v)+') saturate('+(2.2+v*2)+') hue-rotate('+(190+v*80)+'deg)';
-  else if(f==='blue')octx.filter='grayscale(1) contrast('+(2+v*2)+') brightness(.9) sepia(1) hue-rotate(155deg) saturate(4)';
-  else if(f==='purple')octx.filter='grayscale(1) contrast('+(2+v*2)+') brightness(.45) sepia(1) hue-rotate(225deg) saturate(5)';
-  else if(f==='solar')octx.filter='invert(1) sepia(1) saturate(5) hue-rotate(330deg) contrast('+(1.6+v)+')';
-  else if(f==='spot')octx.filter='brightness(1.35) contrast(1.2) saturate(1.15)';
-  else octx.filter='grayscale(1) contrast(1.8)';
-  octx.drawImage(video,0,0,ow,oh);octx.restore();
+  if(f==='fusion'){
+   // Blend all six Hand Frame looks into one layered composite.
+   octx.filter='grayscale(1) contrast(1.8)';octx.globalAlpha=1;octx.globalCompositeOperation='source-over';octx.drawImage(video,0,0,ow,oh);
+   octx.globalCompositeOperation='screen';octx.globalAlpha=.48;octx.filter='contrast('+(1.5+v)+') saturate('+(2.2+v*2)+') hue-rotate('+(190+v*80)+'deg)';octx.drawImage(video,0,0,ow,oh);
+   octx.globalAlpha=.38;octx.filter='grayscale(1) contrast('+(2+v*2)+') brightness(.9) sepia(1) hue-rotate(155deg) saturate(4)';octx.drawImage(video,0,0,ow,oh);
+   octx.globalAlpha=.30;octx.filter='grayscale(1) contrast('+(2+v*2)+') brightness(.45) sepia(1) hue-rotate(225deg) saturate(5)';octx.drawImage(video,0,0,ow,oh);
+   octx.globalCompositeOperation='overlay';octx.globalAlpha=.38;octx.filter='invert(1) sepia(1) saturate(5) hue-rotate(330deg) contrast('+(1.6+v)+')';octx.drawImage(video,0,0,ow,oh);
+   octx.globalCompositeOperation='screen';octx.globalAlpha=.45;octx.filter='brightness(1.35) contrast(1.2) saturate(1.15)';octx.drawImage(video,0,0,ow,oh);
+  }else{
+   if(f==='heat')octx.filter='contrast('+(1.5+v)+') saturate('+(2.2+v*2)+') hue-rotate('+(190+v*80)+'deg)';
+   else if(f==='blue')octx.filter='grayscale(1) contrast('+(2+v*2)+') brightness(.9) sepia(1) hue-rotate(155deg) saturate(4)';
+   else if(f==='purple')octx.filter='grayscale(1) contrast('+(2+v*2)+') brightness(.45) sepia(1) hue-rotate(225deg) saturate(5)';
+   else if(f==='solar')octx.filter='invert(1) sepia(1) saturate(5) hue-rotate(330deg) contrast('+(1.6+v)+')';
+   else if(f==='spot')octx.filter='brightness(1.35) contrast(1.2) saturate(1.15)';
+   else octx.filter='grayscale(1) contrast(1.8)';
+   octx.globalAlpha=1;octx.globalCompositeOperation='source-over';octx.drawImage(video,0,0,ow,oh);
+  }
+  octx.restore();
   ctx.save();ctx.beginPath();ctx.rect(x,y,fw,fh);ctx.clip();ctx.drawImage(off,0,0,w,h);
-  if(f==='grid'){ctx.strokeStyle='rgba(220,255,225,.55)';ctx.lineWidth=.7;for(let gx=x;gx<x+fw;gx+=14){ctx.beginPath();ctx.moveTo(gx,y);ctx.lineTo(gx,y+fh);ctx.stroke()}for(let gy=y;gy<y+fh;gy+=14){ctx.beginPath();ctx.moveTo(x,gy);ctx.lineTo(x+fw,gy);ctx.stroke()}}
-  if(f==='blue'||f==='purple'){ctx.globalCompositeOperation='screen';ctx.strokeStyle=f==='blue'?'#54dfff':'#ce76ff';ctx.lineWidth=1.2;for(let i=0;i<Math.min(fw,fh);i+=12){ctx.beginPath();ctx.moveTo(x+i,y);ctx.lineTo(x+fw,y+i);ctx.stroke()}}
-  if(f==='spot'){const g=ctx.createRadialGradient(x+fw/2,y+fh/2,Math.min(fw,fh)*.12,x+fw/2,y+fh/2,Math.max(fw,fh)*.72);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.8)');ctx.fillStyle=g;ctx.fillRect(x,y,fw,fh)}
+  if(f==='grid'||f==='fusion'){ctx.strokeStyle='rgba(220,255,225,.55)';ctx.lineWidth=.7;for(let gx=x;gx<x+fw;gx+=14){ctx.beginPath();ctx.moveTo(gx,y);ctx.lineTo(gx,y+fh);ctx.stroke()}for(let gy=y;gy<y+fh;gy+=14){ctx.beginPath();ctx.moveTo(x,gy);ctx.lineTo(x+fw,gy);ctx.stroke()}}
+  if(f==='blue'||f==='purple'||f==='fusion'){ctx.globalCompositeOperation='screen';ctx.strokeStyle=f==='purple'?'#ce76ff':'#54dfff';ctx.lineWidth=1.2;for(let i=0;i<Math.min(fw,fh);i+=12){ctx.beginPath();ctx.moveTo(x+i,y);ctx.lineTo(x+fw,y+i);ctx.stroke()}}
+  if(f==='spot'||f==='fusion'){const g=ctx.createRadialGradient(x+fw/2,y+fh/2,Math.min(fw,fh)*.12,x+fw/2,y+fh/2,Math.max(fw,fh)*.72);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.8)');ctx.fillStyle=g;ctx.fillRect(x,y,fw,fh)}
   ctx.restore();ctx.save();ctx.strokeStyle='#8dff9a';ctx.lineWidth=2;ctx.shadowColor='#8dff9a';ctx.shadowBlur=12;ctx.strokeRect(x,y,fw,fh);ctx.restore();
  }
  async function loadHands(){if(!window.Hands)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js';s.onload=resolve;s.onerror=()=>reject(new Error('Hand tracking model failed to load'));document.head.appendChild(s)});tracker=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});tracker.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.62,minTrackingConfidence:.55});tracker.onResults(handleResults)}
