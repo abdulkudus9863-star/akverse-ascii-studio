@@ -1,7 +1,7 @@
 /* Studio renderer; dependencies are injected through runtime. */
 export function createGlitchStudio(runtime) {
   if (!runtime || typeof runtime !== "object") throw new TypeError("A runtime dependency object is required.");
-  const { $, ctx, lum, img, mode, animation, frame, touchEvents, touchTrail, activePointer, addTouch, stop, clearTouchState, requestFrame, cancelFrame, chars, motionPoint, magnetPoint, paintTouch, warpPortraitPixels, animationLabel, frameGap, animationStyle, easeOut, livingPointer, brushRadius, paintRasterFrame, rasterHasInteraction, document, performance, requestAnimationFrame, cancelAnimationFrame } = runtime;
+  const { $, ctx, source, lum, img, mode, animation, frame, touchEvents, touchTrail, activePointer, addTouch, stop, clearTouchState, requestFrame, cancelFrame, chars, motionPoint, magnetPoint, paintTouch, warpPortraitPixels, animationLabel, frameGap, animationStyle, easeOut, livingPointer, brushRadius, paintRasterFrame, rasterHasInteraction, document, performance, requestAnimationFrame, cancelAnimationFrame } = runtime;
   let raf = runtime.raf || 0;
   function glitchStudio(cols,rows,data){
  const c=$('canvas'),scale=c.width/cols;ctx.fillStyle='#07090c';ctx.fillRect(0,0,c.width,c.height);ctx.imageSmoothingEnabled=false;
