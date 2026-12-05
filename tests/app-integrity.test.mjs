@@ -71,3 +71,11 @@ test("studio preview layout adapts to narrow screens", () => {
   assert.match(html, /@media\(max-width:760px\)\{\.ide-editor\.preview-visible \.ide-editor-workarea/);
   assert.match(html, /grid-template-rows:minmax\(0,1fr\) minmax\(180px,43%\)/);
 });
+
+test("RUN launches only the selected studio instead of the studio gallery", () => {
+  assert.match(html, /var selectedMode="\'+mode\+'"/);
+  assert.match(html, /home\.style\.display="none"/);
+  assert.match(html, /window\.openAKStudio\(selectedMode\)/);
+  assert.match(html, /if\(back\)back\.style\.display="none"/);
+  assert.match(html, /if\(switcher\)switcher\.style\.display="none"/);
+});
