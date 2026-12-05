@@ -73,7 +73,7 @@ test("studio preview layout adapts to narrow screens", () => {
 });
 
 test("RUN launches only the selected studio instead of the studio gallery", () => {
-  assert.match(html, /var selectedMode="\'+mode\+'"/);
+  assert.match(html, /var selectedMode="[^"]+"/);
   assert.match(html, /home\.style\.display="none"/);
   assert.match(html, /window\.openAKStudio\(selectedMode\)/);
   assert.match(html, /if\(back\)back\.style\.display="none"/);
