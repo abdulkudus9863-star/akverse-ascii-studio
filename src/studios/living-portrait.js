@@ -17,5 +17,9 @@ export function createLivingPortraitStudio(runtime) {
  function step(time){if(time-last<frameGap){raf=requestAnimationFrame(step);return}last=time;paint(time);if(!formed&&time-started>=duration){formed=true;$('status').textContent='Living Portrait · CODE formed · blink / breathe / cursor follow active'}raf=requestAnimationFrame(step)}
  if(animate)raf=requestAnimationFrame(step);else{paint(started+duration);raf=requestAnimationFrame(step)}
 }
+  livingAscii.stop = () => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  };
   return livingAscii;
 }
