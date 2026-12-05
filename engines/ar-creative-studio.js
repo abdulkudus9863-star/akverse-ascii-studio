@@ -46,7 +46,7 @@
   if(renderer)return;
   renderer=new THREE.WebGLRenderer({canvas:renderCanvas,alpha:true,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(stage.clientWidth,stage.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;
   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,stage.clientWidth/stage.clientHeight,.1,100);camera.position.set(0,0,14);
-  scene.add(new THREE.AmbientLight(0xffffff,1.7));const key=new THREE.PointLight(0xffffff,65);key.position.set(-5,5,8);scene.add(key);addStars();
+  scene.add(new THREE.AmbientLight(0xffffff,1.7));const key=new THREE.PointLight(0xffffff,65);key.position.set(-5,5,8);scene.add(key);addStars();const sun=new THREE.Mesh(new THREE.SphereGeometry(1.05,40,28),new THREE.MeshBasicMaterial({color:0xffc56a}));sun.position.set(0,0,.1);scene.add(sun);const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(1.32,32,20),new THREE.MeshBasicMaterial({color:0xffa13b,transparent:true,opacity:.12,side:THREE.BackSide}));sun.add(sunGlow);const sunLight=new THREE.PointLight(0xffc16b,95,24);sunLight.position.set(0,0,1);scene.add(sunLight);for(let r=1;r<=8;r++){const pts=[];for(let j=0;j<=160;j++){const a=j/160*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*(1.7+r*.42),Math.sin(a)*(0.58+r*.13),-.35))}const orbit=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x6f9db7,transparent:true,opacity:.13}));scene.add(orbit)}
   planets.forEach((p,i)=>{const material=new THREE.MeshStandardMaterial({map:textureFor(p.texture,p.color),roughness:.82,metalness:.02});const mesh=new THREE.Mesh(new THREE.SphereGeometry(p.size,40,28),material);const angle=i/planets.length*Math.PI*2;mesh.position.set(Math.cos(angle)*4.7,Math.sin(angle)*1.45,0);mesh.userData.planetIndex=i;scene.add(mesh);objects.push(mesh);
    const glow=new THREE.Mesh(new THREE.SphereGeometry(p.size*1.12,24,16),new THREE.MeshBasicMaterial({color:p.color,transparent:true,opacity:.08,side:THREE.BackSide}));mesh.add(glow);
    if(p.name==='Saturn'){const ring=new THREE.Mesh(new THREE.RingGeometry(1.3,2.05,64),new THREE.MeshBasicMaterial({color:0xd9c18d,side:THREE.DoubleSide,transparent:true,opacity:.62}));ring.rotation.x=Math.PI/2.5;mesh.add(ring)}
@@ -80,7 +80,7 @@
    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Camera access requires HTTPS and a supported browser');
    await loadScript(THREE_URL);initScene();await setupTrackers();
    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});video.srcObject=stream;await video.play();active=true;stage.classList.add('ar-running');stop.disabled=false;start.disabled=true;setStatus('CAMERA ACTIVE · SHOW YOUR HANDS');loop();
-  }catch(error){start.disabled=false;stop.disabled=true;setStatus('START FAILED · '+error.message);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
+  }catch(error){start.disabled=false;stop.disabled=true;setStatus('START FAILED · '+error.message);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(handTracker){handTracker.close();handTracker=null}if(faceTracker){faceTracker.close();faceTracker=null}}
  }
  async function loop(now=0){
   if(!active)return;raf=requestAnimationFrame(loop);
