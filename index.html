@@ -961,7 +961,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
  if(!video||!canvas||!start||!stop||!toggle||!status)return;
  const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/hands/';
  let hands=null,loader=null,active=false,busy=false,lastSend=0,raf=0;
- let detected=[],previous=new Map(),particles=[],lastOpen=new Set(),lastDistance=null,lastBurst=0;
+ let detected=[],previous=new Map(),particles=[],lastOpen=new Set(),lastFist=new Set(),lastDistance=null,lastBurst=0,attractor=null;
  const setStatus=(state,message)=>{status.dataset.state=state;status.querySelector('span').textContent=message};
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  function loadHands(){
@@ -994,11 +994,11 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
  function onResults(results){
   if(!active)return;
   detected=(results.multiHandLandmarks||[]).slice(0,2).map(handData);
-  const now=performance.now(),openNow=new Set();
+  const now=performance.now(),openNow=new Set(),fistNow=new Set();
   for(const hand of detected){
    const x=(document.getElementById('cameraMirror').checked)?1-hand.center.x:hand.center.x;
    const y=hand.center.y,prev=previous.get(hand.id);
-   if(hand.open)openNow.add(hand.id);
+   if(hand.open)openNow.add(hand.id);if(hand.fist)fistNow.add(hand.id);
    if(prev){
     const dx=x-prev.x,dy=y-prev.y,velocity=Math.hypot(dx,dy);
     if(velocity>.008){
@@ -1008,19 +1008,20 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
    }
    previous.set(hand.id,{x,y});
    if(hand.open&&!lastOpen.has(hand.id)){spawn(x*canvas.width,y*canvas.height,65,1.5);lastBurst=now}
+   if(hand.fist&&!lastFist.has(hand.id)){attractor={x:x*canvas.width,y:y*canvas.height};for(const p of particles){p.vx+=(attractor.x-p.x)*.012;p.vy+=(attractor.y-p.y)*.012}}
    if(hand.pinch&&prev)spawn(x*canvas.width,y*canvas.height,2,.35);
   }
   for(const key of [...previous.keys()])if(!detected.some(hand=>hand.id===key))previous.delete(key);
   if(detected.length===2){
    const a=detected[0].center,b=detected[1].center,sep=distance(a,b);
    if(lastDistance!==null&&sep-lastDistance>.035&&now-lastBurst>500){
-    spawn((a.x+b.x)*.5*canvas.width,(a.y+b.y)*.5*canvas.height,125,2.3);lastBurst=now;
+    spawn((a.x+b.x)*.5*canvas.width,(a.y+b.y)*.5*canvas.height,125,2.3);lastBurst=now;attractor=null;
    }else if(lastDistance!==null&&lastDistance-sep>.035){
-    spawn((a.x+b.x)*.5*canvas.width,(a.y+b.y)*.5*canvas.height,12,.6);
+    attractor={x:(a.x+b.x)*.5*canvas.width,y:(a.y+b.y)*.5*canvas.height};
    }
    lastDistance=sep;
-  }else lastDistance=null;
-  lastOpen=openNow;
+  }else{lastDistance=null;if(detected.length!==1||!detected[0].fist)attractor=null}
+  lastOpen=openNow;lastFist=fistNow;
   const count=detected.length;
   setStatus('ready',count?'HAND TRACKING · '+count+' HAND'+(count===1?'':'S')+' · GESTURES ACTIVE':'HAND TRACKING · READY · SHOW YOUR HAND');
  }
@@ -1062,14 +1063,14 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
    ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,Math.max(14,w*.022),0,Math.PI*2);ctx.stroke();
   }
   for(let i=particles.length-1;i>=0;i--){
-   const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vx*=.965;p.vy=p.vy*.965+.025;p.life--;
+   const p=particles[i];if(attractor){p.vx+=(attractor.x-p.x)*.0018;p.vy+=(attractor.y-p.y)*.0018}p.x+=p.vx;p.y+=p.vy;p.vx*=.965;p.vy=p.vy*.965+.025;p.life--;
    if(p.life<=0){particles.splice(i,1);continue}
    ctx.globalAlpha=clamp(p.life/42,0,1);ctx.fillStyle='#a8ffb5';ctx.fillRect(p.x,p.y,p.size,p.size);
   }
   ctx.restore();
  }
  function stopTracking(){
-  active=false;detected=[];previous.clear();particles=[];lastOpen.clear();lastDistance=null;
+  active=false;detected=[];previous.clear();particles=[];lastOpen.clear();lastFist.clear();lastDistance=null;attractor=null;
   if(raf)cancelAnimationFrame(raf);raf=0;
   if(hands){try{hands.close()}catch{}hands=null}
   setStatus('idle','HAND TRACKING · CAMERA STOPPED');
@@ -1078,6 +1079,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
  start.addEventListener('click',()=>{stopTracking();active=true;if(toggle.checked)init();else setStatus('idle','HAND EFFECTS · DISABLED')});
  stop.addEventListener('click',stopTracking);
  toggle.addEventListener('change',()=>{if(!active)return;if(toggle.checked)init();else{detected=[];particles=[];if(raf)cancelAnimationFrame(raf);raf=0;setStatus('idle','HAND EFFECTS · DISABLED')}});
+ const cameraState=document.getElementById('cameraState');
+ new MutationObserver(()=>{if(/PERMISSION DENIED|CAMERA ERROR|CAMERA CLOSED/.test(cameraState.textContent))stopTracking()}).observe(cameraState,{childList:true,characterData:true,subtree:true});
  window.addEventListener('pagehide',stopTracking);
 })();
 </script>
