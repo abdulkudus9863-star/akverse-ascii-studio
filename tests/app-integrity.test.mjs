@@ -223,6 +223,7 @@ test("AR Creative Studio is a separate selectable studio and source file", () =>
   assert.match(html, /name==='engines\/ar-creative-studio\.js'/);
   assert.match(html, /selectedMode==="ar"/);
   assert.match(arEngine, /getUserMedia/);
+  assert.match(arEngine, /start\\.addEventListener\\('click',startCamera\\)/);
   assert.match(arEngine, /new Hands/);
   assert.match(arEngine, /new FaceMesh/);
   assert.match(arEngine, /new THREE\.WebGLRenderer/);
