@@ -28,7 +28,7 @@
   {name:'Neptune',type:'Ice giant',radius:'24,622 km',mass:'1.024 × 10²⁶ kg',gravity:'11.15 m/s²',day:'16.1 hours',color:'#4779dc',size:.86,texture:'neptune'}
  ];
  let stream=null,handTracker=null,faceTracker=null,renderer=null,scene=null,camera=null,raf=0,lastDetect=0,detectBusy=false,active=false,faceEnabled=false,selected=0,held=null,lastPinch=false,lastPoint=null,lastSwipe=0,handResults=null,faceResults=null;
- const objects=[],basePositions=[];
+ const objects=[],basePositions=[],orbitData=[];
  const loaderCache={};
  function loadScript(url){if(loaderCache[url])return loaderCache[url];loaderCache[url]=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=url;script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error('Could not load '+url));document.head.appendChild(script)});return loaderCache[url]}
  function setStatus(message){status.textContent=message}
@@ -46,8 +46,8 @@
   if(renderer)return;
   renderer=new THREE.WebGLRenderer({canvas:renderCanvas,alpha:true,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(stage.clientWidth,stage.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;
   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,stage.clientWidth/stage.clientHeight,.1,100);camera.position.set(0,0,14);
-  scene.add(new THREE.AmbientLight(0xffffff,1.7));const key=new THREE.PointLight(0xffffff,65);key.position.set(-5,5,8);scene.add(key);addStars();const sun=new THREE.Mesh(new THREE.SphereGeometry(1.05,40,28),new THREE.MeshBasicMaterial({color:0xffc56a}));sun.position.set(0,0,.1);scene.add(sun);const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(1.32,32,20),new THREE.MeshBasicMaterial({color:0xffa13b,transparent:true,opacity:.12,side:THREE.BackSide}));sun.add(sunGlow);const sunLight=new THREE.PointLight(0xffc16b,95,24);sunLight.position.set(0,0,1);scene.add(sunLight);for(let r=1;r<=8;r++){const pts=[];for(let j=0;j<=160;j++){const a=j/160*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*(1.7+r*.42),Math.sin(a)*(0.58+r*.13),-.35))}const orbit=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x6f9db7,transparent:true,opacity:.13}));scene.add(orbit)}
-  planets.forEach((p,i)=>{const material=new THREE.MeshStandardMaterial({map:textureFor(p.texture,p.color),roughness:.82,metalness:.02});const mesh=new THREE.Mesh(new THREE.SphereGeometry(p.size,40,28),material);const angle=i/planets.length*Math.PI*2;mesh.position.set(Math.cos(angle)*4.7,Math.sin(angle)*1.45,0);mesh.userData.planetIndex=i;scene.add(mesh);objects.push(mesh);basePositions[i]=mesh.position.clone();
+  scene.add(new THREE.AmbientLight(0xffffff,1.7));const key=new THREE.PointLight(0xffffff,65);key.position.set(-5,5,8);scene.add(key);addStars();const sun=new THREE.Mesh(new THREE.SphereGeometry(1.05,40,28),new THREE.MeshBasicMaterial({color:0xffc56a}));sun.position.set(0,0,.1);scene.add(sun);const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(1.32,32,20),new THREE.MeshBasicMaterial({color:0xffa13b,transparent:true,opacity:.12,side:THREE.BackSide}));sun.add(sunGlow);const sunLight=new THREE.PointLight(0xffc16b,95,24);sunLight.position.set(0,0,1);scene.add(sunLight);for(let r=0;r<8;r++){const pts=[],a=1.9+r*.62,b=a*.58,tilt=(r%2?1:-1)*(.035+r*.018),node=(r%3-1)*.11;for(let j=0;j<=200;j++){const t=j/200*Math.PI*2,x=Math.cos(t)*a,y=Math.sin(t)*b;pts.push(new THREE.Vector3(x*Math.cos(node)-y*Math.sin(node),y*Math.cos(tilt),x*Math.sin(node)+y*Math.sin(tilt)))}const orbit=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x6f9db7,transparent:true,opacity:.2}));scene.add(orbit)}
+  planets.forEach((p,i)=>{const material=new THREE.MeshStandardMaterial({map:textureFor(p.texture,p.color),roughness:.82,metalness:.02});const mesh=new THREE.Mesh(new THREE.SphereGeometry(p.size,40,28),material);const orbitRadius=1.9+i*.62, eccentricity=1-(i*.012), angle=i/planets.length*Math.PI*2;mesh.userData.planetIndex=i;mesh.userData.orbitIndex=i;mesh.position.set(Math.cos(angle)*orbitRadius,Math.sin(angle)*orbitRadius*.58,0);scene.add(mesh);objects.push(mesh);orbitData.push({a:orbitRadius,b:orbitRadius*.58,eccentricity,angle,speed:.0038/(1+i*.34),inclination:(i%2?1:-1)*(.035+i*.018),node:(i%3-1)*.11});basePositions[i]=mesh.position.clone();
    const glow=new THREE.Mesh(new THREE.SphereGeometry(p.size*1.12,24,16),new THREE.MeshBasicMaterial({color:p.color,transparent:true,opacity:.08,side:THREE.BackSide}));mesh.add(glow);
    if(p.name==='Saturn'){const ring=new THREE.Mesh(new THREE.RingGeometry(1.3,2.05,64),new THREE.MeshBasicMaterial({color:0xd9c18d,side:THREE.DoubleSide,transparent:true,opacity:.62}));ring.rotation.x=Math.PI/2.5;mesh.add(ring)}
   });
@@ -64,7 +64,7 @@
   const mapped={x:1-mid.x,y:mid.y};
   if(pinch&&!lastPinch){const hit=nearestPlanet(mapped.x,mapped.y);if(hit!==null){held=hit;showPlanet(hit);setStatus('GRABBED '+planets[hit].name.toUpperCase()+' · MOVE YOUR HAND');}}
   if(pinch&&held!==null){const pos=point3d(mapped.x,mapped.y);const obj=objects[held];obj.position.lerp(pos,.42);if(lastPoint){obj.rotation.y+=(mapped.x-lastPoint.x)*7;obj.rotation.x+=(mapped.y-lastPoint.y)*7}}
-  if(!pinch&&lastPinch&&held!==null){setStatus('RELEASED '+planets[held].name.toUpperCase());held=null}
+  if(!pinch&&lastPinch&&held!==null){const released=held,d=orbitData[released],o=objects[released];d.angle=Math.atan2(o.position.y/Math.max(.001,d.b),o.position.x/Math.max(.001,d.a));setStatus('RELEASED '+planets[released].name.toUpperCase());held=null}
   const tip={x:1-index.x,y:index.y};const now=performance.now();if(!pinch&&lastPoint&&Math.abs(tip.x-lastPoint.x)>.16&&now-lastSwipe>750){showPlanet(selected+(tip.x<lastPoint.x?1:-1));lastSwipe=now;setStatus('SWIPED TO '+planets[selected].name.toUpperCase())}
   if(hands.length>1){const a=hands[0][8],b=hands[1][8],distance=Math.hypot(a.x-b.x);if(held!==null)objects[held].scale.setScalar(THREE.MathUtils.clamp(.75+distance*2.8,.7,1.65))}
   lastPinch=pinch;lastPoint=tip;
@@ -84,7 +84,7 @@
  }
  async function loop(now=0){
   if(!active)return;raf=requestAnimationFrame(loop);
-  if(renderer){objects.forEach((o,i)=>{if(i!==held)o.rotation.y+=.0018+i*.00013});renderer.render(scene,camera)}
+  if(renderer){objects.forEach((o,i)=>{const d=orbitData[i];if(i!==held){d.angle+=d.speed;const t=d.angle,x=Math.cos(t)*d.a*d.eccentricity,y=Math.sin(t)*d.b;const nx=x*Math.cos(d.node),nz=x*Math.sin(d.node);o.position.set(nx,y*Math.cos(d.inclination)-nz*Math.sin(d.inclination),y*Math.sin(d.inclination)+nz*Math.cos(d.inclination));o.rotation.y+=.0018+i*.00013;o.rotation.x+=.00035+i*.00004;}});renderer.render(scene,camera)}
   if(video.readyState>=2&&now-lastDetect>65&&!detectBusy){lastDetect=now;detectBusy=true;try{await handTracker.send({image:video});if(faceEnabled&&faceTracker)await faceTracker.send({image:video})}catch(e){setStatus('TRACKING ISSUE · '+e.message)}finally{detectBusy=false}}
  }
  function stopCamera(){
