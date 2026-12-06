@@ -62,7 +62,7 @@
  $('cameraStart').addEventListener('click',startCamera);
  $('cameraStop').addEventListener('click',()=>{stopCamera();$('cameraPlaceholder').style.display='flex'});
  $('cameraFlip').addEventListener('click',async()=>{facing=facing==='user'?'environment':'user';if(running)await startCamera();$('cameraState').textContent=running?'LIVE · '+(facing==='user'?'FRONT':'REAR')+' CAMERA':'CAMERA FACING · '+(facing==='user'?'FRONT':'REAR')});
- $('cameraBack').addEventListener('click',()=>{stopCamera();section.classList.remove('active');$('cameraPlaceholder').style.display='flex';$('home').style.display='block';window.scrollTo({top:0,behavior:'smooth'})});
+ $('cameraBack').addEventListener('click',()=>{stopCamera();section.classList.remove('active');$('cameraPlaceholder').style.display='flex';$('home').style.setProperty('display','block','important');window.scrollTo({top:0,behavior:'smooth'})});
  $('cameraDensity').addEventListener('input',()=>{$('cameraDensityValue').textContent=$('cameraDensity').value});
  window.addEventListener('pagehide',()=>stopCamera('CAMERA CLOSED'));
  window.openAKLiveCamera=openStudio;
