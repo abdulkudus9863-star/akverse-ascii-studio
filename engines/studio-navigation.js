@@ -12,7 +12,8 @@
  }
  function clearOtherStudios(keep){
   for(const id of studios){if(id===keep)continue;const panel=document.getElementById(id);if(panel)panel.classList.remove('active')}
-  for(const name of bodyClasses)document.body.classList.remove(name);
+  const keepClass=({liveCameraStudio:'live-camera-open',arCreativeStudio:'ar-studio-open',airDrawStudio:'air-draw-open',handFrameStudio:'hand-frame-open',rasenganStudio:'rasengan-open',particleMorphStudio:'particle-morph-open'})[keep];
+  for(const name of bodyClasses){if(name!==keepClass)document.body.classList.remove(name)}
  }
  function prepare(target){
   stopCameras();
