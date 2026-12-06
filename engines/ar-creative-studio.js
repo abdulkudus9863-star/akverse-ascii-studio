@@ -28,7 +28,7 @@
   {name:'Neptune',type:'Ice giant',radius:'24,622 km',mass:'1.024 × 10²⁶ kg',gravity:'11.15 m/s²',day:'16.1 hours',color:'#4779dc',size:.86,texture:'neptune'}
  ];
  let stream=null,handTracker=null,faceTracker=null,renderer=null,scene=null,camera=null,solarSystem=null,raf=0,lastDetect=0,detectBusy=false,active=false,faceEnabled=false,selected=0,held=null,lastPinch=false,lastPoint=null,lastSwipe=0,handResults=null,faceResults=null,lastOpenCenter=null,lastTwoHandDistance=null,rotationVelocity={x:0,y:0};
- const objects=[],basePositions=[],orbitData=[];const raycaster=new THREE.Raycaster(),grabPlane=new THREE.Plane(),grabOffset=new THREE.Vector3(),grabPoint=new THREE.Vector3();
+ const objects=[],basePositions=[],orbitData=[];let raycaster=null,grabPlane=null,grabOffset=null,grabPoint=null;
  const loaderCache={};
  function loadScript(url){if(loaderCache[url])return loaderCache[url];loaderCache[url]=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=url;script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error('Could not load '+url));document.head.appendChild(script)});return loaderCache[url]}
  function setStatus(message){status.textContent=message}
@@ -44,6 +44,7 @@
  function addStars(){const geo=new THREE.BufferGeometry(),arr=[];for(let i=0;i<900;i++){arr.push((Math.random()-.5)*28,(Math.random()-.5)*16,-4-Math.random()*12)}geo.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));scene.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0xb7d6e8,size:.025,transparent:true,opacity:.8})))}
  function initScene(){
   if(renderer)return;
+  raycaster=new THREE.Raycaster();grabPlane=new THREE.Plane();grabOffset=new THREE.Vector3();grabPoint=new THREE.Vector3();
   renderer=new THREE.WebGLRenderer({canvas:renderCanvas,alpha:true,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(stage.clientWidth,stage.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;
   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,stage.clientWidth/stage.clientHeight,.1,100);camera.position.set(0,0,14);solarSystem=new THREE.Group();scene.add(solarSystem);
   scene.add(new THREE.HemisphereLight(0xc9e3ff,0x17111d,.72));const key=new THREE.DirectionalLight(0xffedcf,2.15);key.position.set(-7,5,9);scene.add(key);addStars();const sun=new THREE.Mesh(new THREE.SphereGeometry(1.05,48,32),new THREE.MeshBasicMaterial({color:0xffc56a}));sun.position.set(0,0,.1);solarSystem.add(sun);const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(1.32,32,20),new THREE.MeshBasicMaterial({color:0xffa13b,transparent:true,opacity:.12,side:THREE.BackSide}));sun.add(sunGlow);const sunLight=new THREE.PointLight(0xffc16b,42,30);sunLight.position.set(0,0,1);solarSystem.add(sunLight);for(let r=0;r<8;r++){const pts=[],a=1.9+r*.62,b=a*.58,tilt=(r%2?1:-1)*(.035+r*.018),node=(r%3-1)*.11;for(let j=0;j<=200;j++){const t=j/200*Math.PI*2,x=Math.cos(t)*a,y=Math.sin(t)*b;pts.push(new THREE.Vector3(x*Math.cos(node)-y*Math.sin(node),y*Math.cos(tilt),x*Math.sin(node)+y*Math.sin(tilt)))}const orbit=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x6f9db7,transparent:true,opacity:.2}));solarSystem.add(orbit)}
@@ -70,7 +71,7 @@
   if(pinch){
    lastOpenCenter=null;lastTwoHandDistance=null;
    if(!lastPinch){const hit=nearestPlanet(mapped.x,mapped.y);if(hit!==null){held=hit;showPlanet(hit);const obj=objects[hit],normal=new THREE.Vector3();camera.getWorldDirection(normal);grabPlane.setFromNormalAndCoplanarPoint(normal,obj.position);setRay(mapped.x,mapped.y);if(raycaster.ray.intersectPlane(grabPlane,grabPoint))grabOffset.copy(obj.position).sub(grabPoint);else grabOffset.set(0,0,0);setStatus('GRABBED '+planets[hit].name.toUpperCase()+' · MOVE YOUR HAND');}}
-   if(held!==null){const obj=objects[held],before=obj.position.clone();moveGrabbedPlanet(mapped.x,mapped.y);obj.position.lerp(obj.position.clone(),.42);if(lastPoint){obj.rotation.y+=(mapped.x-lastPoint.x)*7;obj.rotation.x+=(mapped.y-lastPoint.y)*7}}if(hands.length>1&&held!==null){const a=hands[0][8],b=hands[1][8],distance=Math.hypot(a.x-b.x);objects[held].scale.setScalar(THREE.MathUtils.clamp(.75+distance*2.8,.7,1.65))}
+   if(held!==null){const obj=objects[held];moveGrabbedPlanet(mapped.x,mapped.y);if(lastPoint){obj.rotation.y+=(mapped.x-lastPoint.x)*7;obj.rotation.x+=(mapped.y-lastPoint.y)*7}}if(hands.length>1&&held!==null){const a=hands[0][8],b=hands[1][8],distance=Math.hypot(a.x-b.x);objects[held].scale.setScalar(THREE.MathUtils.clamp(.75+distance*2.8,.7,1.65))}
    if(!pinch&&lastPinch&&held!==null){const released=held,d=orbitData[released],o=objects[released];d.angle=Math.atan2(o.position.y/Math.max(.001,d.b),o.position.x/Math.max(.001,d.a));setStatus('RELEASED '+planets[released].name.toUpperCase());held=null;grabOffset.set(0,0,0)}
   }else if(open&&held===null){
    const center=hands.length>1?{x:1-(hands[0][0].x+hands[1][0].x)/2,y:(hands[0][0].y+hands[1][0].y)/2}:{x:1-h[0].x,y:h[0].y};
