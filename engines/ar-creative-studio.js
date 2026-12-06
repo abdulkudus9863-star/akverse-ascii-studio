@@ -27,7 +27,7 @@
   {name:'Uranus',type:'Ice giant',radius:'25,362 km',mass:'8.681 × 10²⁵ kg',gravity:'8.69 m/s²',day:'17.2 hours',color:'#85d5d5',size:.88,texture:'uranus'},
   {name:'Neptune',type:'Ice giant',radius:'24,622 km',mass:'1.024 × 10²⁶ kg',gravity:'11.15 m/s²',day:'16.1 hours',color:'#4779dc',size:.86,texture:'neptune'}
  ];
- let stream=null,handTracker=null,faceTracker=null,renderer=null,scene=null,camera=null,solarSystem=null,raf=0,lastDetect=0,detectBusy=false,active=false,faceEnabled=false,selected=0,held=null,lastPinch=false,lastPoint=null,lastSwipe=0,handResults=null,faceResults=null,lastOpenCenter=null,lastTwoHandDistance=null,rotationVelocity={x:0,y:0};
+ let stream=null,handTracker=null,faceTracker=null,renderer=null,scene=null,camera=null,solarSystem=null,raf=0,lastDetect=0,detectBusy=false,active=false,faceEnabled=false,selected=0,held=null,lastPinch=false,lastPoint=null,lastSwipe=0,handResults=null,faceResults=null,lastOpenCenter=null,lastTwoHandDistance=null,rotationVelocity={x:0,y:0},filteredGesturePoint=null,pinchActive=false;
  const objects=[],basePositions=[],orbitData=[];let raycaster=null,grabPlane=null,grabOffset=null,grabPoint=null;
  const loaderCache={};
  function loadScript(url){if(loaderCache[url])return loaderCache[url];loaderCache[url]=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=url;script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error('Could not load '+url));document.head.appendChild(script)});return loaderCache[url]}
@@ -45,7 +45,7 @@
  function initScene(){
   if(renderer)return;
   raycaster=new THREE.Raycaster();grabPlane=new THREE.Plane();grabOffset=new THREE.Vector3();grabPoint=new THREE.Vector3();
-  renderer=new THREE.WebGLRenderer({canvas:renderCanvas,alpha:true,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(stage.clientWidth,stage.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer=new THREE.WebGLRenderer({canvas:renderCanvas,alpha:true,antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(stage.clientWidth,stage.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;
   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,stage.clientWidth/stage.clientHeight,.1,100);camera.position.set(0,0,14);solarSystem=new THREE.Group();scene.add(solarSystem);
   scene.add(new THREE.HemisphereLight(0xc9e3ff,0x17111d,.72));const key=new THREE.DirectionalLight(0xffedcf,2.15);key.position.set(-7,5,9);scene.add(key);addStars();const sun=new THREE.Mesh(new THREE.SphereGeometry(1.05,48,32),new THREE.MeshBasicMaterial({color:0xffc56a}));sun.position.set(0,0,.1);solarSystem.add(sun);const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(1.32,32,20),new THREE.MeshBasicMaterial({color:0xffa13b,transparent:true,opacity:.12,side:THREE.BackSide}));sun.add(sunGlow);const sunLight=new THREE.PointLight(0xffc16b,42,30);sunLight.position.set(0,0,1);solarSystem.add(sunLight);for(let r=0;r<8;r++){const pts=[],a=1.9+r*.62,b=a*.58,tilt=(r%2?1:-1)*(.035+r*.018),node=(r%3-1)*.11;for(let j=0;j<=200;j++){const t=j/200*Math.PI*2,x=Math.cos(t)*a,y=Math.sin(t)*b;pts.push(new THREE.Vector3(x*Math.cos(node)-y*Math.sin(node),y*Math.cos(tilt),x*Math.sin(node)+y*Math.sin(tilt)))}const orbit=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x6f9db7,transparent:true,opacity:.2}));solarSystem.add(orbit)}
   planets.forEach((p,i)=>{const material=new THREE.MeshStandardMaterial({map:textureFor(p.texture,p.color),roughness:.82,metalness:.02});const mesh=new THREE.Mesh(new THREE.SphereGeometry(p.size,48,32),material);mesh.castShadow=true;mesh.receiveShadow=true;const orbitRadius=1.9+i*.62, eccentricity=1-(i*.012), angle=i/planets.length*Math.PI*2;mesh.userData.planetIndex=i;mesh.userData.orbitIndex=i;mesh.userData.axialSpeed=[.0011,.00035,.0024,.0021,.0042,.0038,.0028,.0026][i];mesh.rotation.z=[.03,2.64,.41,.44,.05,.47,1.71,.49][i];mesh.position.set(Math.cos(angle)*orbitRadius,Math.sin(angle)*orbitRadius*.58,0);solarSystem.add(mesh);objects.push(mesh);orbitData.push({a:orbitRadius,b:orbitRadius*.58,eccentricity,angle,speed:.0038/(1+i*.34),inclination:(i%2?1:-1)*(.035+i*.018),node:(i%3-1)*.11});basePositions[i]=mesh.position.clone();
@@ -59,18 +59,18 @@
  function point3d(x,y){const w=stage.clientWidth,h=stage.clientHeight;return new THREE.Vector3((x-.5)*w/h*14,(.5-y)*14,0)}
  function setRay(x,y){raycaster.setFromCamera(new THREE.Vector2(x*2-1,1-y*2),camera)}
  function nearestPlanet(x,y){setRay(x,y);const hits=raycaster.intersectObjects(objects,false);return hits.length?hits[0].object.userData.planetIndex:null}
- function moveGrabbedPlanet(x,y){if(held===null)return;setRay(x,y);if(raycaster.ray.intersectPlane(grabPlane,grabPoint)){objects[held].position.copy(grabPoint.add(grabOffset))}}
+ function moveGrabbedPlanet(x,y){if(held===null)return;setRay(x,y);if(raycaster.ray.intersectPlane(grabPlane,grabPoint)){const worldPoint=grabPoint.clone().add(grabOffset);solarSystem.worldToLocal(worldPoint);objects[held].position.copy(worldPoint)}}
  function drawHands(results){handCtx.clearRect(0,0,1,1);if(!results||!results.multiHandLandmarks)return;const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];handCtx.lineWidth=.0035;handCtx.strokeStyle='rgba(110,255,178,.9)';handCtx.fillStyle='#d8ffe8';results.multiHandLandmarks.forEach(points=>{links.forEach(([a,b])=>{handCtx.beginPath();handCtx.moveTo(1-points[a].x,points[a].y);handCtx.lineTo(1-points[b].x,points[b].y);handCtx.stroke()});points.forEach(p=>{handCtx.beginPath();handCtx.arc(1-p.x,p.y,.006,0,Math.PI*2);handCtx.fill()})})}
  function isOpenPalm(points){return [8,12,16,20].every((tip,i)=>points[tip].y<points[[6,10,14,18][i]].y-.015)}
  function handleHands(results){
   handResults=results;drawHands(results);const hands=results.multiHandLandmarks||[];
   if(!hands.length){if(held!==null){held=null;lastPinch=false;setStatus('PLANET RELEASED · SHOW YOUR HAND TO CONTINUE')}lastPoint=null;lastOpenCenter=null;lastTwoHandDistance=null;return}
-  const h=hands[0],thumb=h[4],index=h[8],mid={x:(thumb.x+index.x)/2,y:(thumb.y+index.y)/2},pinch=Math.hypot(thumb.x-index.x,thumb.y-index.y)<.065;
-  const mapped={x:1-mid.x,y:mid.y},tip={x:1-index.x,y:index.y},now=performance.now();
+  const h=hands[0],thumb=h[4],index=h[8],mid={x:(thumb.x+index.x)/2,y:(thumb.y+index.y)/2},pinchDistance=Math.hypot(thumb.x-index.x,thumb.y-index.y);pinchActive=pinchActive?pinchDistance<.085:pinchDistance<.055;const pinch=pinchActive;
+  const raw={x:1-mid.x,y:mid.y};if(!filteredGesturePoint)filteredGesturePoint={...raw};else{filteredGesturePoint.x+=(raw.x-filteredGesturePoint.x)*.42;filteredGesturePoint.y+=(raw.y-filteredGesturePoint.y)*.42}const mapped=filteredGesturePoint,tip={x:1-index.x,y:index.y},now=performance.now();
   const open=isOpenPalm(h)&&!pinch;
   if(pinch){
    lastOpenCenter=null;lastTwoHandDistance=null;
-   if(!lastPinch){const hit=nearestPlanet(mapped.x,mapped.y);if(hit!==null){held=hit;showPlanet(hit);const obj=objects[hit],normal=new THREE.Vector3();camera.getWorldDirection(normal);grabPlane.setFromNormalAndCoplanarPoint(normal,obj.position);setRay(mapped.x,mapped.y);if(raycaster.ray.intersectPlane(grabPlane,grabPoint))grabOffset.copy(obj.position).sub(grabPoint);else grabOffset.set(0,0,0);setStatus('GRABBED '+planets[hit].name.toUpperCase()+' · MOVE YOUR HAND');}}
+   if(!lastPinch){const hit=nearestPlanet(mapped.x,mapped.y);if(hit!==null){held=hit;showPlanet(hit);const obj=objects[hit],normal=new THREE.Vector3();camera.getWorldDirection(normal);const worldPosition=obj.getWorldPosition(new THREE.Vector3());grabPlane.setFromNormalAndCoplanarPoint(normal,worldPosition);setRay(mapped.x,mapped.y);if(raycaster.ray.intersectPlane(grabPlane,grabPoint))grabOffset.copy(worldPosition).sub(grabPoint);else grabOffset.set(0,0,0);setStatus('GRABBED '+planets[hit].name.toUpperCase()+' · MOVE YOUR HAND');}}
    if(held!==null){const obj=objects[held];moveGrabbedPlanet(mapped.x,mapped.y);if(lastPoint){obj.rotation.y+=(mapped.x-lastPoint.x)*7;obj.rotation.x+=(mapped.y-lastPoint.y)*7}}if(hands.length>1&&held!==null){const a=hands[0][8],b=hands[1][8],distance=Math.hypot(a.x-b.x);objects[held].scale.setScalar(THREE.MathUtils.clamp(.75+distance*2.8,.7,1.65))}
   }else if(open&&held===null){
    const center=hands.length>1?{x:1-(hands[0][0].x+hands[1][0].x)/2,y:(hands[0][0].y+hands[1][0].y)/2}:{x:1-h[0].x,y:h[0].y};
@@ -84,7 +84,7 @@
  }
  function handleFace(results){faceResults=results;const faces=results.multiFaceLandmarks||[];const mask=objects[4];if(!mask)return;if(faceEnabled&&faces.length){const f=faces[0],nose=f[1],left=f[234],right=f[454],center=point3d(1-nose.x,nose.y);mask.position.set(center.x,center.y,1.1);const width=Math.hypot(right.x-left.x,right.y-left.y);const scale=THREE.MathUtils.clamp(width*10,.55,1.9);mask.scale.setScalar(scale);mask.visible=true;mask.position.z=2.1;hint.textContent='FACE TRACKING ACTIVE · YOU ARE JUPITER'}else{mask.visible=false;mask.position.copy(basePositions[4]);mask.scale.setScalar(1)}}
  async function setupTrackers(){
-  await loadScript(HANDS_URL);handTracker=new Hands({locateFile:file=>HANDS_CDN+file});handTracker.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.62,minTrackingConfidence:.58});handTracker.onResults(handleHands);
+  await loadScript(HANDS_URL);handTracker=new Hands({locateFile:file=>HANDS_CDN+file});handTracker.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.65,minTrackingConfidence:.62});handTracker.onResults(handleHands);
   if(faceEnabled){await loadScript(FACE_URL);faceTracker=new FaceMesh({locateFile:file=>FACE_CDN+file});faceTracker.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.6,minTrackingConfidence:.55});faceTracker.onResults(handleFace)}
  }
  async function startCamera(){
@@ -92,18 +92,18 @@
   try{
    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Camera access requires HTTPS and a supported browser');
    await loadScript(THREE_URL);initScene();await setupTrackers();
-   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});video.srcObject=stream;await video.play();active=true;stage.classList.add('ar-running');stop.disabled=false;start.disabled=true;setStatus('CAMERA ACTIVE · SHOW YOUR HANDS');loop();
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});video.srcObject=stream;await video.play();active=true;stage.classList.add('ar-running');stop.disabled=false;start.disabled=true;setStatus('CAMERA ACTIVE · SHOW YOUR HANDS');loop();
   }catch(error){start.disabled=false;stop.disabled=true;setStatus('START FAILED · '+error.message);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(handTracker){handTracker.close();handTracker=null}if(faceTracker){faceTracker.close();faceTracker=null}}
  }
  async function loop(now=0){
   if(!active)return;raf=requestAnimationFrame(loop);
   if(renderer){if(!lastOpenCenter){solarSystem.rotation.x+=rotationVelocity.x;solarSystem.rotation.y+=rotationVelocity.y;rotationVelocity.x*=.94;rotationVelocity.y*=.94}objects.forEach((o,i)=>{const d=orbitData[i];if(i!==held){d.angle+=d.speed;const t=d.angle,x=Math.cos(t)*d.a*d.eccentricity,y=Math.sin(t)*d.b;const nx=x*Math.cos(d.node),nz=x*Math.sin(d.node);o.position.set(nx,y*Math.cos(d.inclination)-nz*Math.sin(d.inclination),y*Math.sin(d.inclination)+nz*Math.cos(d.inclination));o.rotation.y+=o.userData.axialSpeed;o.userData.rings&&(o.userData.rings.rotation.y+=.00022);}});renderer.render(scene,camera)}
-  if(video.readyState>=2&&now-lastDetect>65&&!detectBusy){lastDetect=now;detectBusy=true;try{await handTracker.send({image:video});if(faceEnabled&&faceTracker)await faceTracker.send({image:video})}catch(e){setStatus('TRACKING ISSUE · '+e.message)}finally{detectBusy=false}}
+  if(video.readyState>=2&&now-lastDetect>85&&!detectBusy){lastDetect=now;detectBusy=true;try{await handTracker.send({image:video});if(faceEnabled&&faceTracker)await faceTracker.send({image:video})}catch(e){setStatus('TRACKING ISSUE · '+e.message)}finally{detectBusy=false}}
  }
  function stopCamera(){
   active=false;if(raf)cancelAnimationFrame(raf);raf=0;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;
   if(handTracker){handTracker.close();handTracker=null}if(faceTracker){faceTracker.close();faceTracker=null}
-  if(stage)stage.classList.remove('ar-running');if(grabOffset)grabOffset.set(0,0,0);handCtx.clearRect(0,0,1,1);held=null;lastPinch=false;lastPoint=null;lastOpenCenter=null;lastTwoHandDistance=null;rotationVelocity={x:0,y:0};start.disabled=false;stop.disabled=true;setStatus('CAMERA STOPPED · YOUR CAMERA IS OFF');
+  if(stage)stage.classList.remove('ar-running');if(grabOffset)grabOffset.set(0,0,0);handCtx.clearRect(0,0,1,1);held=null;lastPinch=false;pinchActive=false;filteredGesturePoint=null;lastPoint=null;lastOpenCenter=null;lastTwoHandDistance=null;rotationVelocity={x:0,y:0};start.disabled=false;stop.disabled=true;setStatus('CAMERA STOPPED · YOUR CAMERA IS OFF');
  }
  function leave(){stopCamera();root.classList.remove('active');$('home').style.setProperty('display','block','important');$('studio').classList.remove('active');$('liveCameraStudio').classList.remove('active');document.body.classList.remove('ar-studio-open')}
  window.openAKARStudio=()=>{stopCamera();$('home').style.setProperty('display','none','important');$('studio').classList.remove('active');$('liveCameraStudio').classList.remove('active');root.classList.add('active');document.body.classList.add('ar-studio-open');showPlanet(selected);setStatus('READY · START CAMERA TO ENTER AR');};
