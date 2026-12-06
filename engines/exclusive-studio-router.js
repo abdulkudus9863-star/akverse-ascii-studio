@@ -1,21 +1,12 @@
-/* AKVERSE ASCII STUDIO — exclusive studio router.
-   Every studio opener must leave exactly one studio panel visible.
-   Camera tracks are stopped before a different studio is opened.
-*/
+/* AKVERSE ASCII STUDIO — central, exclusive studio lifecycle.
+   Keep this loaded after every studio engine. */
 (()=>{'use strict';
- if(window.__akExclusiveStudioRouter)return;
- window.__akExclusiveStudioRouter=true;
+ if(window.__akExclusiveStudioRouterV2)return;
+ window.__akExclusiveStudioRouterV2=true;
+ const $=id=>document.getElementById(id);
  const panels=['studio','liveCameraStudio','arCreativeStudio','airDrawStudio','handFrameStudio','rasenganStudio','particleMorphStudio'];
- const stopIds=['cameraStop','arStop','airStop','hfStop','rsStop','pmStop'];
+ const stopButtons=['cameraStop','arStop','airStop','hfStop','rsStop','pmStop'];
  const bodyClasses=['ar-studio-open','air-draw-open','hand-frame-open','rasengan-open','particle-morph-open','live-camera-open','camera-studio-open'];
- const home=()=>document.getElementById('home');
- function stopAll(){
-  for(const id of stopIds){const b=document.getElementById(id);if(b&&!b.disabled){try{b.click()}catch(_){}}}
- }
- function hideAll(except){
-  for(const id of panels){if(id===except)continue;const el=document.getElementById(id);if(el){el.classList.remove('active');el.setAttribute('aria-hidden','true')}}
-  for(const c of bodyClasses)document.body.classList.remove(c);
- }
  const routes={
   openAKStudio:'studio',
   openAKLiveCamera:'liveCameraStudio',
@@ -25,29 +16,63 @@
   openAKRasengan:'rasenganStudio',
   openAKParticleMorph:'particleMorphStudio'
  };
+ function setHome(visible){
+  const h=$('home');
+  if(h)h.style.setProperty('display',visible?'block':'none','important');
+  if(h)h.setAttribute('aria-hidden',String(!visible));
+ }
+ function stopAllStudios(){
+  for(const id of stopButtons){
+   const button=$(id);
+   if(button&&!button.disabled){try{button.click()}catch(error){console.error('Studio stop failed:',id,error)}}
+  }
+ }
+ function clearPanels(except){
+  for(const id of panels){
+   if(id===except)continue;
+   const panel=$(id);
+   if(panel){panel.classList.remove('active');panel.setAttribute('aria-hidden','true')}
+  }
+  for(const cls of bodyClasses)document.body.classList.remove(cls);
+ }
+ function showPanel(id){
+  const panel=$(id);
+  if(!panel)return;
+  panel.classList.add('active');
+  panel.setAttribute('aria-hidden','false');
+ }
  for(const [name,target] of Object.entries(routes)){
   const original=window[name];
-  if(typeof original!=='function'||original.__exclusiveRouter)continue;
+  if(typeof original!=='function'||original.__akLifecycleWrapped)continue;
   const wrapped=function(){
-   stopAll();
-   hideAll(target);
-   const h=home();if(h)h.style.display='none';
+   stopAllStudios();
+   clearPanels(target);
+   setHome(false);
    const result=original.apply(this,arguments);
-   hideAll(target);
-   const panel=document.getElementById(target);
-   if(panel){panel.classList.add('active');panel.setAttribute('aria-hidden','false')}
+   // Re-assert visibility after legacy engine functions have run.
+   setHome(false);
+   clearPanels(target);
+   showPanel(target);
    return result;
   };
-  wrapped.__exclusiveRouter=true;
+  wrapped.__akLifecycleWrapped=true;
   window[name]=wrapped;
  }
- // Sidebar navigation away from Studio must never leave a camera panel behind.
- document.querySelectorAll('#akSidebar button[data-side]').forEach(button=>{
-  button.addEventListener('click',()=>{stopAll();hideAll('studio');if(button.dataset.side==='studio'){const h=home();if(h)h.style.setProperty('display','block','important')}},{capture:true});
- });
- // All Back-to-studios controls clean up every panel and camera, not just their own.
- for(const id of ['cameraBack','arBack','airBack','hfBack','rsBack','pmBack']){
-  const b=document.getElementById(id);
-  if(b)b.addEventListener('click',()=>{stopAll();hideAll(null);const h=home();if(h)h.style.setProperty('display','block','important')},{capture:true});
+ const backButtons=['back','cameraBack','arBack','airBack','hfBack','rsBack','pmBack'];
+ for(const id of backButtons){
+  const button=$(id);
+  if(!button)continue;
+  button.addEventListener('click',()=>{
+   stopAllStudios();
+   clearPanels(null);
+   setHome(true);
+   window.scrollTo({top:0,behavior:'instant'});
+  },{capture:true});
  }
+ // Returning to the Studio item in the sidebar should reveal the gallery.
+ const studioNav=document.querySelector('#akSidebar [data-side="studio"]');
+ if(studioNav)studioNav.addEventListener('click',()=>{
+  stopAllStudios();clearPanels(null);setHome(true);
+ },{capture:true});
+ window.AKVERSE_STUDIO_LIFECYCLE={open(name){if(typeof window[name]==='function')window[name]()},close(){stopAllStudios();clearPanels(null);setHome(true)}};
 })();
