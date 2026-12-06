@@ -72,14 +72,13 @@
    lastOpenCenter=null;lastTwoHandDistance=null;
    if(!lastPinch){const hit=nearestPlanet(mapped.x,mapped.y);if(hit!==null){held=hit;showPlanet(hit);const obj=objects[hit],normal=new THREE.Vector3();camera.getWorldDirection(normal);grabPlane.setFromNormalAndCoplanarPoint(normal,obj.position);setRay(mapped.x,mapped.y);if(raycaster.ray.intersectPlane(grabPlane,grabPoint))grabOffset.copy(obj.position).sub(grabPoint);else grabOffset.set(0,0,0);setStatus('GRABBED '+planets[hit].name.toUpperCase()+' · MOVE YOUR HAND');}}
    if(held!==null){const obj=objects[held];moveGrabbedPlanet(mapped.x,mapped.y);if(lastPoint){obj.rotation.y+=(mapped.x-lastPoint.x)*7;obj.rotation.x+=(mapped.y-lastPoint.y)*7}}if(hands.length>1&&held!==null){const a=hands[0][8],b=hands[1][8],distance=Math.hypot(a.x-b.x);objects[held].scale.setScalar(THREE.MathUtils.clamp(.75+distance*2.8,.7,1.65))}
-   if(!pinch&&lastPinch&&held!==null){const released=held,d=orbitData[released],o=objects[released];d.angle=Math.atan2(o.position.y/Math.max(.001,d.b),o.position.x/Math.max(.001,d.a));setStatus('RELEASED '+planets[released].name.toUpperCase());held=null;grabOffset.set(0,0,0)}
   }else if(open&&held===null){
    const center=hands.length>1?{x:1-(hands[0][0].x+hands[1][0].x)/2,y:(hands[0][0].y+hands[1][0].y)/2}:{x:1-h[0].x,y:h[0].y};
    if(lastOpenCenter){const dx=center.x-lastOpenCenter.x,dy=center.y-lastOpenCenter.y;rotationVelocity.y=THREE.MathUtils.clamp(dx*3.8,-.09,.09);rotationVelocity.x=THREE.MathUtils.clamp(dy*3.2,-.075,.075);solarSystem.rotation.y+=rotationVelocity.y;solarSystem.rotation.x=THREE.MathUtils.clamp(solarSystem.rotation.x+rotationVelocity.x,-1.05,1.05)}
    lastOpenCenter=center;
    if(hands.length>1){const a=hands[0][9],b=hands[1][9],distance=Math.hypot(a.x-b.x);if(lastTwoHandDistance!==null){const factor=distance/Math.max(.01,lastTwoHandDistance);solarSystem.scale.multiplyScalar(THREE.MathUtils.clamp(factor,.94,1.06));const scale=THREE.MathUtils.clamp(solarSystem.scale.x,.72,1.65);solarSystem.scale.setScalar(scale)}lastTwoHandDistance=distance;setStatus('TWO-HAND CONTROL · ROTATE & RESIZE SYSTEM')}
    else setStatus('OPEN PALM · ROTATE SOLAR SYSTEM');
-  }else{lastOpenCenter=null;lastTwoHandDistance=null;if(!pinch&&lastPinch&&held!==null){const released=held,d=orbitData[released],o=objects[released];d.angle=Math.atan2(o.position.y/Math.max(.001,d.b),o.position.x/Math.max(.001,d.a));setStatus('RELEASED '+planets[released].name.toUpperCase());held=null}}
+  }else{lastOpenCenter=null;lastTwoHandDistance=null;if(!pinch&&lastPinch&&held!==null){const released=held,d=orbitData[released],o=objects[released];d.angle=Math.atan2(o.position.y/Math.max(.001,d.b),o.position.x/Math.max(.001,d.a));setStatus('RELEASED '+planets[released].name.toUpperCase());held=null;if(grabOffset)grabOffset.set(0,0,0)}}
   if(!pinch&&!open&&lastPoint&&Math.abs(tip.x-lastPoint.x)>.16&&now-lastSwipe>750){showPlanet(selected+(tip.x<lastPoint.x?1:-1));lastSwipe=now;setStatus('SWIPED TO '+planets[selected].name.toUpperCase())}
   lastPinch=pinch;lastPoint=tip;
  }
@@ -104,7 +103,7 @@
  function stopCamera(){
   active=false;if(raf)cancelAnimationFrame(raf);raf=0;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;
   if(handTracker){handTracker.close();handTracker=null}if(faceTracker){faceTracker.close();faceTracker=null}
-  if(stage)stage.classList.remove('ar-running');grabOffset.set(0,0,0);handCtx.clearRect(0,0,1,1);held=null;lastPinch=false;lastPoint=null;lastOpenCenter=null;lastTwoHandDistance=null;rotationVelocity={x:0,y:0};start.disabled=false;stop.disabled=true;setStatus('CAMERA STOPPED · YOUR CAMERA IS OFF');
+  if(stage)stage.classList.remove('ar-running');if(grabOffset)grabOffset.set(0,0,0);handCtx.clearRect(0,0,1,1);held=null;lastPinch=false;lastPoint=null;lastOpenCenter=null;lastTwoHandDistance=null;rotationVelocity={x:0,y:0};start.disabled=false;stop.disabled=true;setStatus('CAMERA STOPPED · YOUR CAMERA IS OFF');
  }
  function leave(){stopCamera();root.classList.remove('active');$('home').style.setProperty('display','block','important');$('studio').classList.remove('active');$('liveCameraStudio').classList.remove('active');document.body.classList.remove('ar-studio-open')}
  window.openAKARStudio=()=>{stopCamera();$('home').style.setProperty('display','none','important');$('studio').classList.remove('active');$('liveCameraStudio').classList.remove('active');root.classList.add('active');document.body.classList.add('ar-studio-open');showPlanet(selected);setStatus('READY · START CAMERA TO ENTER AR');};
