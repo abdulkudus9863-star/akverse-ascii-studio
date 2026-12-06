@@ -43,11 +43,11 @@
  }
  // Sidebar navigation away from Studio must never leave a camera panel behind.
  document.querySelectorAll('#akSidebar button[data-side]').forEach(button=>{
-  button.addEventListener('click',()=>{stopAll();hideAll('studio')},{capture:true});
+  button.addEventListener('click',()=>{stopAll();hideAll('studio');if(button.dataset.side==='studio'){const h=home();if(h)h.style.setProperty('display','block','important')}},{capture:true});
  });
  // All Back-to-studios controls clean up every panel and camera, not just their own.
  for(const id of ['cameraBack','arBack','airBack','hfBack','rsBack','pmBack']){
   const b=document.getElementById(id);
-  if(b)b.addEventListener('click',()=>{stopAll();hideAll(null);const h=home();if(h)h.style.display='block'},{capture:true});
+  if(b)b.addEventListener('click',()=>{stopAll();hideAll(null);const h=home();if(h)h.style.setProperty('display','block','important')},{capture:true});
  }
 })();
