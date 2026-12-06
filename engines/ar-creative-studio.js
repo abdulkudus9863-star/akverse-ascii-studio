@@ -68,7 +68,7 @@
   if(pinch){
    lastOpenCenter=null;lastTwoHandDistance=null;
    if(!lastPinch){const hit=nearestPlanet(mapped.x,mapped.y);if(hit!==null){held=hit;showPlanet(hit);setStatus('GRABBED '+planets[hit].name.toUpperCase()+' · MOVE YOUR HAND');}}
-   if(held!==null){const pos=point3d(mapped.x,mapped.y),obj=objects[held];obj.position.lerp(pos,.42);if(lastPoint){obj.rotation.y+=(mapped.x-lastPoint.x)*7;obj.rotation.x+=(mapped.y-lastPoint.y)*7}}
+   if(held!==null){const pos=point3d(mapped.x,mapped.y),obj=objects[held];obj.position.lerp(pos,.42);if(lastPoint){obj.rotation.y+=(mapped.x-lastPoint.x)*7;obj.rotation.x+=(mapped.y-lastPoint.y)*7}}if(hands.length>1&&held!==null){const a=hands[0][8],b=hands[1][8],distance=Math.hypot(a.x-b.x);objects[held].scale.setScalar(THREE.MathUtils.clamp(.75+distance*2.8,.7,1.65))}
    if(!pinch&&lastPinch&&held!==null){const released=held,d=orbitData[released],o=objects[released];d.angle=Math.atan2(o.position.y/Math.max(.001,d.b),o.position.x/Math.max(.001,d.a));setStatus('RELEASED '+planets[released].name.toUpperCase());held=null}
   }else if(open&&held===null){
    const center=hands.length>1?{x:1-(hands[0][0].x+hands[1][0].x)/2,y:(hands[0][0].y+hands[1][0].y)/2}:{x:1-h[0].x,y:h[0].y};
