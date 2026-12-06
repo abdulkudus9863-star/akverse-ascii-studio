@@ -12,7 +12,7 @@
  }
  function openStudio(){
   document.body.classList.remove('code-workspace');$('codeExplorer').style.display='none';$('aboutPage').hidden=true;
-  $('home').style.display='none';$('studio').classList.remove('active');section.classList.add('active');
+  $('home').style.setProperty('display','none','important');$('studio').classList.remove('active');section.classList.add('active');
   window.scrollTo({top:0,behavior:'smooth'});
  }
  async function startCamera(){
