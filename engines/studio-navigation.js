@@ -42,9 +42,9 @@
  }
  // Sidebar destinations (Studio, Code, Settings, About) also close camera studios.
  document.querySelectorAll('#akSidebar button[data-side]').forEach(button=>{
-  button.addEventListener('click',()=>{stopCameras();clearOtherStudios(null)});
+  button.addEventListener('click',()=>{stopCameras();clearOtherStudios('studio')});
  });
  for(const id of ['backToStudio','aboutBack']){
-  document.getElementById(id)?.addEventListener('click',()=>{stopCameras();clearOtherStudios(null)});
+  document.getElementById(id)?.addEventListener('click',()=>{stopCameras();clearOtherStudios('studio')});
  }
 })();
