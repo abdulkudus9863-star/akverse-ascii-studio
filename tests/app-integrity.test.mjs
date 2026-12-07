@@ -230,7 +230,7 @@ test("AR Creative Studio is a separate selectable studio and source file", () =>
   assert.match(arEngine, /new FaceMesh/);
   assert.match(arEngine, /new THREE\.WebGLRenderer/);
   assert.match(arEngine, /new THREE\.LineBasicMaterial/);
-  assert.ok(arEngine.includes('selectedMode!=="ar"'));
+  assert.match(arEngine, /root\.dataset\.engineReady='true'/);
   assert.match(arEngine, /Pinch/);
   assert.match(arEngine, /Jupiter/);
 });
