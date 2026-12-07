@@ -130,16 +130,46 @@
  const start=$('cameraStart'),stop=$('cameraStop'),toggle=$('cameraHandAuto'),auto=$('cameraAutoEffects'),status=$('cameraHandStatus');
  const modeButtons=[...document.querySelectorAll('[data-camera-effect]')];
  if(!video||!canvas||!start||!stop||!toggle||!status||!modeButtons.length)return;
- const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/hands/',SEG_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/';
- let hands=null,segmentation=null,handLoader=null,segLoader=null,active=false,busy=false,lastSend=0,lastSegSend=0,raf=0;
+ const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/',CDN_FALLBACK='https://unpkg.com/@mediapipe/hands@0.4.1675469240/';
+ const SEG_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/',SEG_CDN_FALLBACK='https://unpkg.com/@mediapipe/selfie_segmentation@0.1.1675465747/';
+ let hands=null,segmentation=null,handLoader=null,segLoader=null,handsBase=CDN,segmentationBase=SEG_CDN,active=false,busy=false,lastSend=0,lastSegSend=0,raf=0;
  let detected=[],previous=new Map(),lastOpen=new Set(),lastFist=new Set(),lastPinch=new Set(),lastDistance=null,lastBurst=0,attractor=null;
  let particles=[],effectMode='explosion',personPresent=true,vanishState='visible',vanishStarted=0,vanishParticles=[],lastMaskCheck=0;
  const sample=document.createElement('canvas'),sampleCtx=sample.getContext('2d',{willReadFrequently:true});
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>1-Math.pow(1-t,3);
  const setStatus=(state,message)=>{status.dataset.state=state;status.querySelector('span').textContent=message};
- function loadScript(src,ready,fail){return new Promise((resolve,reject)=>{if(ready()){resolve();return}const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=()=>ready()?resolve():reject(new Error('Vision model did not initialize'));s.onerror=()=>reject(new Error('Could not load vision model'));document.head.appendChild(s)})}
- function loadHands(){if(handLoader)return handLoader;handLoader=loadScript(CDN+'hands.js',()=>!!window.Hands);return handLoader}
- function loadSegmentation(){if(segLoader)return segLoader;segLoader=loadScript(SEG_CDN+'selfie_segmentation.js',()=>!!window.SelfieSegmentation);return segLoader}
+ function loadScript(bases,file,ready){
+  return new Promise(async(resolve,reject)=>{
+   if(ready()){resolve(bases[0]);return}
+   let lastError=null;
+   for(const base of bases){
+    const script=document.createElement('script');script.src=base+file;script.crossOrigin='anonymous';
+    try{
+     await new Promise((loaded,failed)=>{
+      let settled=false;
+      const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);script.onload=null;script.onerror=null;fn(value)};
+      const timer=setTimeout(()=>finish(failed,new Error('Vision library load timed out')),15000);
+      script.onload=()=>ready()?finish(loaded):finish(failed,new Error('Vision library loaded but did not initialize'));
+      script.onerror=()=>finish(failed,new Error('Vision library CDN request failed'));
+      document.head.appendChild(script);
+     });
+     if(ready()){resolve(base);return}
+     throw new Error('Vision library did not initialize');
+    }catch(error){lastError=error;script.remove()}
+   }
+   reject(lastError||new Error('All vision library sources failed'));
+  });
+ }
+ function loadHands(){
+  if(handLoader)return handLoader;
+  handLoader=loadScript([CDN,CDN_FALLBACK],'hands.js',()=>!!window.Hands).then(base=>{handsBase=base;return base}).catch(error=>{handLoader=null;throw error});
+  return handLoader;
+ }
+ function loadSegmentation(){
+  if(segLoader)return segLoader;
+  segLoader=loadScript([SEG_CDN,SEG_CDN_FALLBACK],'selfie_segmentation.js',()=>!!window.SelfieSegmentation).then(base=>{segmentationBase=base;return base}).catch(error=>{segLoader=null;throw error});
+  return segLoader;
+ }
  function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
  function handData(landmarks,index){
   const tips=[8,12,16,20],pips=[6,10,14,18],extended=tips.map((tip,i)=>landmarks[tip].y<landmarks[pips[i]].y),count=extended.filter(Boolean).length;
@@ -290,7 +320,7 @@
   busy=true;setStatus('loading','HAND TRACKING · LOADING…');
   try{
    await loadHands();if(!active||!toggle.checked)return;
-   hands=new window.Hands({locateFile:file=>CDN+file});
+   hands=new window.Hands({locateFile:file=>handsBase+file});
    hands.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.58,minTrackingConfidence:.52});hands.onResults(onResults);
    setStatus('ready','HAND TRACKING · READY · SHOW YOUR HAND');raf=requestAnimationFrame(trackFrame);
   }catch(error){setStatus('error','HAND TRACKING UNAVAILABLE · '+(error.message||'RELOAD'));console.warn('AKVERSE hand tracking:',error)}
@@ -300,7 +330,7 @@
   if(segmentation)return;
   try{
    await loadSegmentation();if(!active||effectMode!=='vanish')return;
-   segmentation=new window.SelfieSegmentation({locateFile:file=>SEG_CDN+file});
+   segmentation=new window.SelfieSegmentation({locateFile:file=>segmentationBase+file});
    segmentation.setOptions({modelSelection:0});segmentation.onResults(onSegmentation);
    if(active&&!raf)raf=requestAnimationFrame(trackFrame);
   }catch(error){setStatus('warning','PIXEL VANISH UNAVAILABLE · MODEL LOAD FAILED');console.warn('AKVERSE segmentation:',error)}
