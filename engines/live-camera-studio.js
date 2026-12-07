@@ -132,7 +132,7 @@
  if(!video||!canvas||!start||!stop||!toggle||!status||!modeButtons.length)return;
  const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/',CDN_FALLBACK='https://unpkg.com/@mediapipe/hands@0.4.1675469240/';
  const SEG_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/',SEG_CDN_FALLBACK='https://unpkg.com/@mediapipe/selfie_segmentation@0.1.1675465747/';
- let hands=null,segmentation=null,handLoader=null,segLoader=null,handsBase=CDN,segmentationBase=SEG_CDN,active=false,busy=false,modelReady=false,frameLoopBusy=false,trackingGeneration=0,lastSend=0,lastSegSend=0,lastResultAt=0,firstSendAt=0,sendErrors=0,raf=0;
+ let hands=null,segmentation=null,handLoader=null,segLoader=null,handsBase=CDN,segmentationBase=SEG_CDN,active=false,busy=false,modelReady=false,frameLoopBusy=false,frameLoopGeneration=0,trackingGeneration=0,lastSend=0,lastSegSend=0,lastResultAt=0,firstSendAt=0,sendErrors=0,raf=0;
  let detected=[],previous=new Map(),lastOpen=new Set(),lastFist=new Set(),lastPinch=new Set(),lastDistance=null,lastBurst=0,attractor=null;
  let particles=[],effectMode='explosion',personPresent=true,vanishState='visible',vanishStarted=0,vanishParticles=[],lastMaskCheck=0;
  const sample=document.createElement('canvas'),sampleCtx=sample.getContext('2d',{willReadFrequently:true});
@@ -344,13 +344,15 @@
    await loadSegmentation();if(!active||effectMode!=='vanish')return;
    segmentation=new window.SelfieSegmentation({locateFile:file=>segmentationBase+file});
    segmentation.setOptions({modelSelection:0});segmentation.onResults(onSegmentation);
-   if(active&&!raf)raf=requestAnimationFrame(trackFrame);
+   if(active&&!raf&&!frameLoopBusy)raf=requestAnimationFrame(trackFrame);
   }catch(error){setStatus('warning','PIXEL VANISH UNAVAILABLE · MODEL LOAD FAILED');console.warn('AKVERSE segmentation:',error)}
  }
  async function trackFrame(now){
   if(!active){raf=0;return}
-  if(frameLoopBusy)return;
-  frameLoopBusy=true;raf=0;
+  const generation=trackingGeneration;
+  raf=0;
+  if(frameLoopBusy&&frameLoopGeneration===generation)return;
+  frameLoopBusy=true;frameLoopGeneration=generation;
   try{
    if(toggle.checked&&modelReady&&hands&&video.readyState>=2&&video.videoWidth>0&&now-lastSend>90){
     lastSend=now;if(!firstSendAt)firstSendAt=now;
@@ -370,8 +372,10 @@
     catch(error){setStatus('warning','PIXEL VANISH FRAME FAILED · '+(error.message||'RETRYING'));console.warn('Pixel Vanish frame failed',error)}
    }
   }finally{
-   frameLoopBusy=false;
-   if(active&&!raf)raf=requestAnimationFrame(trackFrame);
+   if(frameLoopGeneration===generation){
+    frameLoopBusy=false;
+    if(active&&generation===trackingGeneration&&!raf)raf=requestAnimationFrame(trackFrame);
+   }
   }
  }
  function selectEffect(mode){
