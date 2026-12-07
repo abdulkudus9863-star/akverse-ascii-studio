@@ -129,7 +129,7 @@ test("Live Camera Studio is isolated and requests camera only after Start", () =
   assert.match(html, /id="liveCameraStudio"/);
   assert.match(html, /data-code-file="engines\/live-camera-studio\.js"/);
   assert.match(html, /<script src="\/engines\/live-camera-studio\.js"><\/script>/);
-  assert.match(html, /name==='engines\/live-camera-studio\.js'/);
+  assert.match(html, /fetchLiveSource\(name\)/);
   assert.match(html, /selectedMode==="livecamera"/);
   assert.match(html, /id="cameraStart"/);
   assert.match(cameraEngine, /navigator\.mediaDevices\.getUserMedia/);
@@ -211,7 +211,7 @@ test("hand tracking remains opt-in to camera permission and has a graceful load 
 test("Live Camera Studio is a dedicated source module shown in Code Workspace", () => {
   assert.match(html, /data-code-file="engines\/live-camera-studio\.js"/);
   assert.match(html, /<script src="\/engines\/live-camera-studio\.js"><\/script>/);
-  assert.match(html, /name==='engines\/live-camera-studio\.js'/);
+  assert.match(html, /fetchLiveSource\(name\)/);
   assert.match(cameraEngine, /data-camera-effect/);
   assert.match(html, /engines\/live-camera-studio\.js':'livecamera/);
   assert.match(html, /selectedMode==="livecamera"/);
@@ -222,7 +222,7 @@ test("AR Creative Studio is a separate selectable studio and source file", () =>
   assert.match(html, /id="arCreativeStudio"/);
   assert.match(html, /data-code-file="engines\/ar-creative-studio\.js"/);
   assert.match(html, /<script src="\/engines\/ar-creative-studio\.js"><\/script>/);
-  assert.match(html, /name==='engines\/ar-creative-studio\.js'/);
+  assert.match(html, /fetchLiveSource\(name\)/);
   assert.match(html, /selectedMode==="ar"/);
   assert.match(arEngine, /getUserMedia/);
   assert.match(arEngine, /start\.addEventListener\('click',startCamera\)/);
@@ -243,7 +243,7 @@ test("AKVERSE Air Draw is an isolated studio with a separate Code Workspace engi
   assert.match(html, /id="airDrawStudio"/);
   assert.match(html, /data-code-file="engines\/air-draw-studio\.js"/);
   assert.match(html, /<script src="\/engines\/air-draw-studio\.js"><\/script>/);
-  assert.match(html, /name==='engines\/air-draw-studio\.js'/);
+  assert.match(html, /fetchLiveSource\(name\)/);
   assert.match(html, /'engines\/air-draw-studio\.js':'airdraw'/);
   assert.match(html, /selectedMode==="airdraw"/);
   assert.match(airDrawEngine, /navigator\.mediaDevices\?\.getUserMedia/);
