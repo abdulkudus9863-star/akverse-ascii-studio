@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const serviceWorker = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+const lifecycleRouter = readFileSync(new URL("../engines/exclusive-studio-router.js", import.meta.url), "utf8");
+const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
 const cameraEngine = readFileSync(new URL("../engines/live-camera-studio.js", import.meta.url), "utf8");
 const arEngine = readFileSync(new URL("../engines/ar-creative-studio.js", import.meta.url), "utf8");
 const airDrawEngine = readFileSync(new URL("../engines/air-draw-studio.js", import.meta.url), "utf8");
@@ -52,7 +54,7 @@ test("local image upload restrictions remain intact", () => {
 });
 
 test("service worker cache version is advanced for installed clients", () => {
-  assert.match(serviceWorker, /akverse-ascii-studio-v63/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v65/);
   assert.match(serviceWorker, /\/engines\/live-camera-studio\.js/);
   assert.match(serviceWorker, /\/engines\/air-draw-studio\.js/);
 });
@@ -175,7 +177,8 @@ test("Live Camera Studio offers nine selectable image-fragment and hand effects"
 });
 test("one-hand gestures create coloured camera-image fragments", () => {
   assert.match(cameraEngine, /maxNumHands:2/);
-  assert.match(cameraEngine, /hands\.onResults\(onResults\)/);
+  assert.match(cameraEngine, /instance\.onResults\(results=>\{if\(active&&generation===trackingGeneration\)onResults\(results\)\}\)/);
+  assert.match(cameraEngine, /await instance\.setOptions\(/);
   assert.match(cameraEngine, /function handData\(/);
   assert.match(cameraEngine, /function captureFragments\(/);
   assert.match(cameraEngine, /function spawnTrail\(/);
@@ -203,11 +206,30 @@ test("Pixel Vanish uses person segmentation and rebuilds saved image fragments",
 });
 test("hand tracking remains opt-in to camera permission and has a graceful load failure", () => {
   assert.match(cameraEngine, /start\.addEventListener\('click'/);
-  assert.match(cameraEngine, /loadScript\(CDN\+\'hands\.js\'/);
+  assert.match(cameraEngine, /@mediapipe\/hands@0\.4\.1675469240/);
+  assert.match(cameraEngine, /@mediapipe\/selfie_segmentation@0\.1\.1675465747/);
+  assert.match(cameraEngine, /unpkg\.com\/\@mediapipe\/hands@0\.4\.1675469240/);
+  assert.match(cameraEngine, /unpkg\.com\/\@mediapipe\/selfie_segmentation@0\.1\.1675465747/);
+  assert.match(cameraEngine, /Vision library load timed out/);
+  assert.match(cameraEngine, /handLoader=null/);
+  assert.match(cameraEngine, /segLoader=null/);
+  assert.match(cameraEngine, /locateFile:file=>handsBase\+file/);
+  assert.match(cameraEngine, /locateFile:file=>segmentationBase\+file/);
   assert.match(cameraEngine, /HAND TRACKING UNAVAILABLE/);
   assert.match(cameraEngine, /hands\.close\(\)/);
   assert.match(cameraEngine, /track\.stop\(\)/);
 });
+test("hand effects report real MediaPipe frame results instead of optimistic readiness", () => {
+  assert.match(cameraEngine, /lastResultAt=performance\.now\(\)/);
+  assert.match(cameraEngine, /MODEL LOADED · WAITING FOR FIRST CAMERA FRAME/);
+  assert.match(cameraEngine, /MODEL NOT RESPONDING · CHECK NETWORK OR RELOAD/);
+  assert.match(cameraEngine, /HAND DETECTED · /);
+  assert.match(cameraEngine, /MODEL ACTIVE · NO HAND DETECTED/);
+  assert.match(cameraEngine, /generation===trackingGeneration/);
+  assert.match(cameraEngine, /frameLoopGeneration===generation/);
+  assert.match(cameraEngine, /distance\(landmarks\[tip\],wrist\)>distance\(landmarks\[pips\[i\]\],wrist\)\*1\.12/);
+});
+
 test("Live Camera Studio is a dedicated source module shown in Code Workspace", () => {
   assert.match(html, /data-code-file="engines\/live-camera-studio\.js"/);
   assert.match(html, /<script src="\/engines\/live-camera-studio\.js"><\/script>/);
@@ -289,4 +311,23 @@ test("Code Explorer binds saved edits to source versions and rejects stale previ
   assert.match(html, /SOURCE BUNDLE CHANGED · Reload the matching engine source/);
   assert.match(html, /event\.source!==window\.parent/);
   assert.match(html, /RESTORE OLDER EDIT/);
+});
+
+test("camera startup intent is invalidated on navigation and late streams are stopped", () => {
+  assert.match(lifecycleRouter, /function cancelPendingCameraStarts\(\)/);
+  assert.match(lifecycleRouter, /window\.__akverseCameraIntentGeneration=cameraGeneration/);
+  assert.match(lifecycleRouter, /generation!==cameraGeneration/);
+  assert.match(lifecycleRouter, /cameraStreams\.set\(generation,streams\)/);
+  assert.match(lifecycleRouter, /stream\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
+  assert.match(lifecycleRouter, /cancelPendingCameraStarts\(\);\s*stopAllStudios\(\)/);
+});
+
+test("PWA manifest and offline shell entries exist", () => {
+  assert.equal(manifest.name, "AKVERSE ASCII STUDIO");
+  assert.equal(manifest.start_url, "/");
+  assert.equal(manifest.display, "standalone");
+  assert.ok(manifest.icons.some(icon => icon.src === "/icon.svg"));
+  assert.match(serviceWorker, /akverse-ascii-studio-v65/);
+  assert.match(serviceWorker, /'\/index\.html'/);
+  assert.match(serviceWorker, /'\/manifest\.webmanifest'/);
 });
