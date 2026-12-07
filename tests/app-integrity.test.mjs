@@ -55,7 +55,7 @@ test("service worker cache version is advanced for installed clients", () => {
 test("rendering a new studio clears stale raster state before any renderer runs", () => {
   assert.match(html, /function render\(animate\)\{if\(!img\)return;stop\(\);rasterState=null;clearTouchState\(\);frame=0;/);
   for (const mode of ["pixel", "sketch", "glitch", "halftone", "typography", "liquid"]) {
-    assert.match(html, new RegExp("mode==='" + mode + "'\\\\)renderRasterStudio"));
+    assert.ok(html.includes("if(mode==='" + mode + "')renderRasterStudio"), "missing raster route: " + mode);
   }
 });
 
