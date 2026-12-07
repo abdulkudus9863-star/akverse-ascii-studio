@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const serviceWorker = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+const lifecycleRouter = readFileSync(new URL("../engines/exclusive-studio-router.js", import.meta.url), "utf8");
+const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
 const cameraEngine = readFileSync(new URL("../engines/live-camera-studio.js", import.meta.url), "utf8");
 const arEngine = readFileSync(new URL("../engines/ar-creative-studio.js", import.meta.url), "utf8");
 const airDrawEngine = readFileSync(new URL("../engines/air-draw-studio.js", import.meta.url), "utf8");
@@ -52,7 +54,7 @@ test("local image upload restrictions remain intact", () => {
 });
 
 test("service worker cache version is advanced for installed clients", () => {
-  assert.match(serviceWorker, /akverse-ascii-studio-v63/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v64/);
   assert.match(serviceWorker, /\/engines\/live-camera-studio\.js/);
   assert.match(serviceWorker, /\/engines\/air-draw-studio\.js/);
 });
@@ -289,4 +291,23 @@ test("Code Explorer binds saved edits to source versions and rejects stale previ
   assert.match(html, /SOURCE BUNDLE CHANGED · Reload the matching engine source/);
   assert.match(html, /event\.source!==window\.parent/);
   assert.match(html, /RESTORE OLDER EDIT/);
+});
+
+test("camera startup intent is invalidated on navigation and late streams are stopped", () => {
+  assert.match(lifecycleRouter, /function cancelPendingCameraStarts\(\)/);
+  assert.match(lifecycleRouter, /window\.__akverseCameraIntentGeneration=cameraGeneration/);
+  assert.match(lifecycleRouter, /generation!==cameraGeneration/);
+  assert.match(lifecycleRouter, /cameraStreams\.set\(generation,streams\)/);
+  assert.match(lifecycleRouter, /stream\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
+  assert.match(lifecycleRouter, /cancelPendingCameraStarts\(\);\s*stopAllStudios\(\)/);
+});
+
+test("PWA manifest and offline shell entries exist", () => {
+  assert.equal(manifest.name, "AKVERSE ASCII STUDIO");
+  assert.equal(manifest.start_url, "/");
+  assert.equal(manifest.display, "standalone");
+  assert.ok(manifest.icons.some(icon => icon.src === "/icon.svg"));
+  assert.match(serviceWorker, /akverse-ascii-studio-v64/);
+  assert.match(serviceWorker, /'\/index\.html'/);
+  assert.match(serviceWorker, /'\/manifest\.webmanifest'/);
 });
