@@ -177,7 +177,7 @@ test("Live Camera Studio offers nine selectable image-fragment and hand effects"
 });
 test("one-hand gestures create coloured camera-image fragments", () => {
   assert.match(cameraEngine, /maxNumHands:2/);
-  assert.match(cameraEngine, /hands\.onResults\(onResults\)/);
+  assert.match(cameraEngine, /instance\.onResults\(results=>\{if\(active&&generation===trackingGeneration\)onResults\(results\)\}\)/);
   assert.match(cameraEngine, /function handData\(/);
   assert.match(cameraEngine, /function captureFragments\(/);
   assert.match(cameraEngine, /function spawnTrail\(/);
@@ -224,7 +224,7 @@ test("hand effects report real MediaPipe frame results instead of optimistic rea
   assert.match(cameraEngine, /MODEL NOT RESPONDING · CHECK NETWORK OR RELOAD/);
   assert.match(cameraEngine, /HAND DETECTED · /);
   assert.match(cameraEngine, /MODEL ACTIVE · NO HAND DETECTED/);
-  assert.match(cameraEngine, /trackingGeneration!==generation/);
+  assert.match(cameraEngine, /generation===trackingGeneration/);
   assert.match(cameraEngine, /frameLoopGeneration===generation/);
   assert.match(cameraEngine, /distance\(landmarks\[tip\],wrist\)>distance\(landmarks\[pips\[i\]\],wrist\)\*1\.12/);
 });
