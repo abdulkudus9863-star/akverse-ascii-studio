@@ -21,10 +21,9 @@
  // Invalidate the initiating click on every navigation/stop, and stop any stream
  // that resolves after that invalidation.
  let cameraGeneration=0;
- window.__akverseCameraIntentGeneration=-1;
+ window.__akverseCameraIntentGeneration=null;
  function cancelPendingCameraStarts(){
   cameraGeneration++;
-  window.__akverseCameraIntentGeneration=-1;
  }
  const mediaDevices=navigator.mediaDevices;
  const nativeGetUserMedia=mediaDevices&&typeof mediaDevices.getUserMedia==='function'
@@ -33,7 +32,7 @@
   try{
    mediaDevices.getUserMedia=function(){
     const generation=window.__akverseCameraIntentGeneration;
-    if(generation<0)return nativeGetUserMedia.apply(null,arguments);
+    if(generation===null)return nativeGetUserMedia.apply(null,arguments);
     if(generation!==cameraGeneration)return Promise.reject(new DOMException('Camera start cancelled by navigation','AbortError'));
     return nativeGetUserMedia.apply(null,arguments).then(stream=>{
      if(generation!==cameraGeneration){
