@@ -9,9 +9,12 @@ on:
       - pixel-disintegration-effects
       - live-hand-gestures
       - separate-live-camera-engine
+      - restore/16-studios-pr6-fixes
+      - security/camera-pwa-hardening
   pull_request:
     branches:
       - main
+      - ar-true-3d-orbit-upgrade
 
 permissions:
   contents: read
