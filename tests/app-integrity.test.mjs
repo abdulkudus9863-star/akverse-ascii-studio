@@ -218,6 +218,17 @@ test("hand tracking remains opt-in to camera permission and has a graceful load 
   assert.match(cameraEngine, /hands\.close\(\)/);
   assert.match(cameraEngine, /track\.stop\(\)/);
 });
+test("hand effects report real MediaPipe frame results instead of optimistic readiness", () => {
+  assert.match(cameraEngine, /lastResultAt=performance\.now\(\)/);
+  assert.match(cameraEngine, /MODEL LOADED · WAITING FOR FIRST CAMERA FRAME/);
+  assert.match(cameraEngine, /MODEL NOT RESPONDING · CHECK NETWORK OR RELOAD/);
+  assert.match(cameraEngine, /HAND DETECTED · /);
+  assert.match(cameraEngine, /MODEL ACTIVE · NO HAND DETECTED/);
+  assert.match(cameraEngine, /trackingGeneration!==generation/);
+  assert.match(cameraEngine, /frameLoopGeneration===generation/);
+  assert.match(cameraEngine, /distance\(landmarks\[tip\],wrist\)>distance\(landmarks\[pips\[i\]\],wrist\)\*1\.12/);
+});
+
 test("Live Camera Studio is a dedicated source module shown in Code Workspace", () => {
   assert.match(html, /data-code-file="engines\/live-camera-studio\.js"/);
   assert.match(html, /<script src="\/engines\/live-camera-studio\.js"><\/script>/);
