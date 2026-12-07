@@ -54,7 +54,7 @@ test("local image upload restrictions remain intact", () => {
 });
 
 test("service worker cache version is advanced for installed clients", () => {
-  assert.match(serviceWorker, /akverse-ascii-studio-v64/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v65/);
   assert.match(serviceWorker, /\/engines\/live-camera-studio\.js/);
   assert.match(serviceWorker, /\/engines\/air-draw-studio\.js/);
 });
@@ -326,7 +326,7 @@ test("PWA manifest and offline shell entries exist", () => {
   assert.equal(manifest.start_url, "/");
   assert.equal(manifest.display, "standalone");
   assert.ok(manifest.icons.some(icon => icon.src === "/icon.svg"));
-  assert.match(serviceWorker, /akverse-ascii-studio-v64/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v65/);
   assert.match(serviceWorker, /'\/index\.html'/);
   assert.match(serviceWorker, /'\/manifest\.webmanifest'/);
 });
