@@ -205,7 +205,15 @@ test("Pixel Vanish uses person segmentation and rebuilds saved image fragments",
 });
 test("hand tracking remains opt-in to camera permission and has a graceful load failure", () => {
   assert.match(cameraEngine, /start\.addEventListener\('click'/);
-  assert.match(cameraEngine, /loadScript\(CDN\+\'hands\.js\'/);
+  assert.match(cameraEngine, /@mediapipe\/hands@0\.4\.1675469240/);
+  assert.match(cameraEngine, /@mediapipe\/selfie_segmentation@0\.1\.1675465747/);
+  assert.match(cameraEngine, /unpkg\.com\/\@mediapipe\/hands@0\.4\.1675469240/);
+  assert.match(cameraEngine, /unpkg\.com\/\@mediapipe\/selfie_segmentation@0\.1\.1675465747/);
+  assert.match(cameraEngine, /Vision library load timed out/);
+  assert.match(cameraEngine, /handLoader=null/);
+  assert.match(cameraEngine, /segLoader=null/);
+  assert.match(cameraEngine, /locateFile:file=>handsBase\+file/);
+  assert.match(cameraEngine, /locateFile:file=>segmentationBase\+file/);
   assert.match(cameraEngine, /HAND TRACKING UNAVAILABLE/);
   assert.match(cameraEngine, /hands\.close\(\)/);
   assert.match(cameraEngine, /track\.stop\(\)/);
