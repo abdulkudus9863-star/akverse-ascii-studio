@@ -67,7 +67,10 @@ test("Code Explorer restores edits only when their live source baseline matches"
   assert.match(html, /LIVE SOURCE · OLDER EDITS PRESERVED/);
   assert.match(html, /RESTORE OLDER EDIT/);
   assert.match(html, /LIVE ENGINE CHANGED/);
+  assert.match(html, /LIVE APP CHANGED/);
+  assert.match(html, /SOURCE BUNDLE CHANGED/);
   assert.match(html, /SOURCE BUNDLE MISMATCH/);
+  assert.match(html, /containerBaseHash\[name\]=sourceHash\(fetched\.container\)/);
 });
 
 test("postMessage source bundles establish their own source baseline", () => {
