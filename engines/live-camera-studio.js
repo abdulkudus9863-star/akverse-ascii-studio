@@ -326,7 +326,7 @@
    if(!active||!toggle.checked||generation!==trackingGeneration)return;
    if(hands){try{await hands.close()}catch{}hands=null}
    const instance=new window.Hands({locateFile:file=>handsBase+file});
-   instance.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.58,minTrackingConfidence:.52});
+   await instance.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.58,minTrackingConfidence:.52});
    instance.onResults(results=>{if(active&&generation===trackingGeneration)onResults(results)});
    hands=instance;modelReady=true;
    setStatus('loading','MODEL LOADED · WAITING FOR FIRST CAMERA FRAME…');
