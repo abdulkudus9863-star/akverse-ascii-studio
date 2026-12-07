@@ -18,7 +18,7 @@ test("all inline application scripts parse", () => {
   assert.doesNotThrow(() => new vm.Script(cameraEngine, { filename: "live-camera-studio.js" }));
 });
 
-test("thirteen studio cards are registered and the new renderer is routed", () => {
+test("sixteen studio cards are registered and the new renderer is routed", () => {
   const modes = [...html.matchAll(/data-mode="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(modes.length, 16);
   for (const mode of ["classic", "particle", "living", "brush", "pixel", "sketch", "glitch", "halftone", "typography", "liquid", "livecamera", "ar", "airdraw", "handframe", "rasengan", "particle-morph"]) {
