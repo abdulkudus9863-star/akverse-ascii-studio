@@ -575,7 +575,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
 (()=> {
  const files=['index.html','sw.js','manifest.webmanifest','icon.svg'];
  const cache={};let selected='index.html';
- const view=document.getElementById('codeEditor'),gutter=document.getElementById('editorGutter'),status=document.getElementById('codeStatus'),path=document.getElementById('codePath'),editState=document.getElementById('editState');let dirty=false,playground=false,loadSequence=0,recoverableEdit=null,recoverableEditName='';const original={},localEdits={},editBaseHash={},messageSources={};
+ const view=document.getElementById('codeEditor'),gutter=document.getElementById('editorGutter'),status=document.getElementById('codeStatus'),path=document.getElementById('codePath'),editState=document.getElementById('editState');let dirty=false,playground=false,loadSequence=0,recoverableEdit=null,recoverableEditName='';const original={},localEdits={},editBaseHash={},messageSources={},containerBaseHash={};
  const engineMap={'engines/classic.js':'ascii','engines/neon-particle.js':'particles','engines/living-portrait.js':'livingAscii','engines/magic-brush.js':'magicBrush','engines/pixel-studio.js':'pixelStudio','engines/sketch-studio.js':'sketchStudio','engines/glitch-studio.js':'glitchStudio','engines/halftone-studio.js':'halftoneStudio','engines/typography-studio.js':'typographyStudio','engines/liquid-mosaic.js':'liquidMosaicStudio'};
  function sourceHash(source){let x=5381;for(let i=0;i<source.length;i++)x=((x<<5)+x+source.charCodeAt(i))|0;return (x>>>0).toString(16)+':'+source.length}
  function hasOwn(object,key){return Object.prototype.hasOwnProperty.call(object,key)}
@@ -619,7 +619,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
      const fetched=await fetchLiveSource(name);
      if(request!==loadSequence)return;
      const live=fetched.source;if(typeof live!=='string')throw new Error('Source response was not text');
-     original[name]=live;if(typeof fetched.container==='string')original['index.html']=fetched.container;
+     original[name]=live;if(typeof fetched.container==='string'){original['index.html']=fetched.container;containerBaseHash[name]=sourceHash(fetched.container)}
      const hash=sourceHash(live);let display=live,state='LIVE SOURCE',applied=false,stale=false;recoverableEdit=null;recoverableEditName='';
      if(hasOwn(localEdits,name)){
        if(editBaseHash[name]===hash){display=localEdits[name];state='LOCAL EDITS · BASELINE MATCH';applied=true}
@@ -649,14 +649,14 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
      html=view.value;
    }else if(selected.startsWith('engines/')){
      let base='';
-     if(hasOwn(messageSources,'index.html')){base=messageSources['index.html'];if(typeof original[selected]!=='string'||!engineBaselineMatches(base,selected,original[selected]))throw new Error('SOURCE BUNDLE MISMATCH · Reload a matching index.html and engine source before running.');}
-     else{const response=await fetch('/index.html',{cache:'no-store'});if(!response.ok)throw new Error('Could not load app source');base=await response.text();if(typeof original[selected]!=='string'||!engineBaselineMatches(base,selected,original[selected]))throw new Error('LIVE ENGINE CHANGED · Reload this engine before running the edit.');}
+     if(hasOwn(messageSources,'index.html')){base=messageSources['index.html'];if(containerBaseHash[selected]&&sourceHash(base)!==containerBaseHash[selected])throw new Error('SOURCE BUNDLE CHANGED · Reload the matching source bundle before running.');if(typeof original[selected]!=='string'||!engineBaselineMatches(base,selected,original[selected]))throw new Error('SOURCE BUNDLE MISMATCH · Reload a matching index.html and engine source before running.');}
+     else{const response=await fetch('/index.html',{cache:'no-store'});if(!response.ok)throw new Error('Could not load app source');base=await response.text();if(containerBaseHash[selected]&&sourceHash(base)!==containerBaseHash[selected])throw new Error('LIVE APP CHANGED · Reload this engine before running the edit.');if(typeof original[selected]!=='string'||!engineBaselineMatches(base,selected,original[selected]))throw new Error('LIVE ENGINE CHANGED · Reload this engine before running the edit.');}
      const range=findEngineRange(base,selected);html=base.slice(0,range.start)+view.value+base.slice(range.end);
    }else html=view.value;
    const frame=document.getElementById('runFrame');frame.srcdoc=html.replace('</head>','<style>#codeExplorer{display:none!important}#akSidebar,#akSideToggle{display:none!important}</style></head>');document.getElementById('runPreview').classList.add('open');document.body.classList.add('preview-open');status.textContent='RUNNING '+selected.toUpperCase()+' IN ISOLATED PREVIEW';
  }catch(e){status.textContent='RUN FAILED · '+e.message}});
  document.getElementById('closePreview').addEventListener('click',()=>{document.getElementById('runFrame').srcdoc='';document.getElementById('runPreview').classList.remove('open');document.body.classList.remove('preview-open');status.textContent='SANDBOX PREVIEW CLOSED'});
- window.addEventListener('message',event=>{if(event.source!==window.parent||event.data?.type!=='AKVERSE_SOURCE_BUNDLE'||!event.data.files)return;Object.entries(event.data.files).forEach(([name,source])=>{if(typeof source==='string'){messageSources[name]=source;original[name]=source;cache[name]=source}});load(selected)});
+ window.addEventListener('message',event=>{if(event.source!==window.parent||event.data?.type!=='AKVERSE_SOURCE_BUNDLE'||!event.data.files)return;Object.entries(event.data.files).forEach(([name,source])=>{if(typeof source==='string'){messageSources[name]=source;original[name]=source;cache[name]=source}});if(hasOwn(messageSources,'index.html'))Object.keys(messageSources).filter(name=>name.startsWith('engines/')).forEach(name=>containerBaseHash[name]=sourceHash(messageSources['index.html']));load(selected)});
  document.querySelectorAll('.ide-file-tab').forEach(b=>b.addEventListener('click',()=>load(b.dataset.codeFile)));
  document.getElementById('idePreview').addEventListener('click',async()=>{if(selected!=='index.html')await load('index.html');document.getElementById('runSource').click()});
  document.getElementById('ideMobileExplorer').addEventListener('click',()=>document.getElementById('ideExplorer').classList.toggle('mobile-open'));
