@@ -20,8 +20,8 @@ test("all inline application scripts parse", () => {
 
 test("thirteen studio cards are registered and the new renderer is routed", () => {
   const modes = [...html.matchAll(/data-mode="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(modes.length, 13);
-  for (const mode of ["classic", "particle", "living", "brush", "pixel", "sketch", "glitch", "halftone", "typography", "liquid", "livecamera", "ar", "airdraw"]) {
+  assert.equal(modes.length, 16);
+  for (const mode of ["classic", "particle", "living", "brush", "pixel", "sketch", "glitch", "halftone", "typography", "liquid", "livecamera", "ar", "airdraw", "handframe", "rasengan", "particle-morph"]) {
     assert.ok(modes.includes(mode), "missing studio card: " + mode);
   }
   assert.match(html, /mode==='liquid'\)renderRasterStudio\(liquidMosaicStudio/);
@@ -52,7 +52,7 @@ test("local image upload restrictions remain intact", () => {
 });
 
 test("service worker cache version is advanced for installed clients", () => {
-  assert.match(serviceWorker, /akverse-ascii-studio-v42/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v63/);
   assert.match(serviceWorker, /\/engines\/live-camera-studio\.js/);
   assert.match(serviceWorker, /\/engines\/air-draw-studio\.js/);
 });
@@ -260,4 +260,33 @@ test("AKVERSE Air Draw is an isolated studio with a separate Code Workspace engi
 test("Air Draw engine parses independently and stops camera tracks", () => {
   assert.doesNotThrow(() => new vm.Script(airDrawEngine, { filename: "air-draw-studio.js" }));
   assert.match(airDrawEngine, /getTracks\(\)\.forEach\(t=>t\.stop\(\)\)/);
+});
+
+test("all 16 studio launchers and external engines are present", () => {
+  for (const [mode, launcher, engine] of [
+    ["livecamera", "openAKLiveCamera", "live-camera-studio.js"],
+    ["ar", "openAKARStudio", "ar-creative-studio.js"],
+    ["airdraw", "openAKAirDraw", "air-draw-studio.js"],
+    ["handframe", "openAKHandFrame", "hand-frame-studio.js"],
+    ["rasengan", "openAKRasengan", "rasengan-studio.js"],
+    ["particle-morph", "openAKParticleMorph", "particle-morph-studio.js"]
+  ]) {
+    assert.match(html, new RegExp('data-mode="' + mode + '"'));
+    assert.match(html, new RegExp(launcher));
+    assert.match(html, new RegExp('<script src="/engines/' + engine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"></script>'));
+    assert.match(serviceWorker, new RegExp('/engines/' + engine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  }
+  assert.match(html, /exclusive-studio-router\.js/);
+});
+test("raster state is cleared before a new studio render", () => {
+  assert.match(html, /function render\(animate\)\{if\(!img\)return;stop\(\);rasterState=null;clearTouchState\(\)/);
+});
+test("Code Explorer binds saved edits to source versions and rejects stale preview baselines", () => {
+  assert.match(html, /function savedEditKey\(name,hash\)/);
+  assert.match(html, /function inspectSavedEdit\(name,hash\)/);
+  assert.match(html, /const request=\+\+loadSequence/);
+  assert.match(html, /LIVE SOURCE CHANGED · Reload index\.html before running/);
+  assert.match(html, /SOURCE BUNDLE CHANGED · Reload the matching engine source/);
+  assert.match(html, /event\.source!==window\.parent/);
+  assert.match(html, /RESTORE OLDER EDIT/);
 });
