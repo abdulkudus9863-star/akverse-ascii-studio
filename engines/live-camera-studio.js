@@ -132,7 +132,7 @@
  if(!video||!canvas||!start||!stop||!toggle||!status||!modeButtons.length)return;
  const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/',CDN_FALLBACK='https://unpkg.com/@mediapipe/hands@0.4.1675469240/';
  const SEG_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/',SEG_CDN_FALLBACK='https://unpkg.com/@mediapipe/selfie_segmentation@0.1.1675465747/';
- let hands=null,segmentation=null,handLoader=null,segLoader=null,handsBase=CDN,segmentationBase=SEG_CDN,active=false,busy=false,lastSend=0,lastSegSend=0,raf=0;
+ let hands=null,segmentation=null,handLoader=null,segLoader=null,handsBase=CDN,segmentationBase=SEG_CDN,active=false,busy=false,modelReady=false,frameLoopBusy=false,trackingGeneration=0,lastSend=0,lastSegSend=0,lastResultAt=0,firstSendAt=0,sendErrors=0,raf=0;
  let detected=[],previous=new Map(),lastOpen=new Set(),lastFist=new Set(),lastPinch=new Set(),lastDistance=null,lastBurst=0,attractor=null;
  let particles=[],effectMode='explosion',personPresent=true,vanishState='visible',vanishStarted=0,vanishParticles=[],lastMaskCheck=0;
  const sample=document.createElement('canvas'),sampleCtx=sample.getContext('2d',{willReadFrequently:true});
@@ -172,7 +172,7 @@
  }
  function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
  function handData(landmarks,index){
-  const tips=[8,12,16,20],pips=[6,10,14,18],extended=tips.map((tip,i)=>landmarks[tip].y<landmarks[pips[i]].y),count=extended.filter(Boolean).length;
+  const tips=[8,12,16,20],pips=[6,10,14,18],wrist=landmarks[0],extended=tips.map((tip,i)=>distance(landmarks[tip],wrist)>distance(landmarks[pips[i]],wrist)*1.12),count=extended.filter(Boolean).length;
   const pinch=distance(landmarks[4],landmarks[8])<.065,open=count>=3&&!pinch,fist=count<=1&&!pinch;
   return{id:index,landmarks,center:{x:(landmarks[0].x+landmarks[9].x)/2,y:(landmarks[0].y+landmarks[9].y)/2},open,fist,pinch,count};
  }
@@ -207,6 +207,7 @@
  }
  function onResults(results){
   if(!active)return;
+  lastResultAt=performance.now();sendErrors=0;
   detected=(results.multiHandLandmarks||[]).slice(0,2).map(handData);
   const now=performance.now(),openNow=new Set(),fistNow=new Set(),pinchNow=new Set();
   for(const hand of detected){
@@ -250,7 +251,7 @@
   if(!['gravity','dual','magnet'].includes(effectMode))attractor=null;
   lastOpen=openNow;lastFist=fistNow;lastPinch=pinchNow;
   const count=detected.length;
-  setStatus('ready',count?'HAND TRACKING · '+count+' HAND'+(count===1?'':'S')+' · '+effectMode.toUpperCase()+' ACTIVE':'HAND TRACKING · READY · SHOW YOUR HAND');
+  setStatus('ready',count?'HAND DETECTED · '+count+' HAND'+(count===1?'':'S')+' · '+effectMode.toUpperCase():'MODEL ACTIVE · NO HAND DETECTED · SHOW YOUR PALM');
  }
  function onSegmentation(results){
   if(!active||effectMode!=='vanish')return;
@@ -317,14 +318,25 @@
  }
  async function init(){
   if(!toggle.checked||!active||busy)return;
-  busy=true;setStatus('loading','HAND TRACKING · LOADING…');
+  const generation=++trackingGeneration;
+  busy=true;modelReady=false;lastResultAt=0;firstSendAt=0;sendErrors=0;
+  setStatus('loading','HAND TRACKING · LOADING VISION MODEL…');
   try{
-   await loadHands();if(!active||!toggle.checked)return;
-   hands=new window.Hands({locateFile:file=>handsBase+file});
-   hands.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.58,minTrackingConfidence:.52});hands.onResults(onResults);
-   setStatus('ready','HAND TRACKING · READY · SHOW YOUR HAND');raf=requestAnimationFrame(trackFrame);
-  }catch(error){setStatus('error','HAND TRACKING UNAVAILABLE · '+(error.message||'RELOAD'));console.warn('AKVERSE hand tracking:',error)}
-  finally{busy=false}
+   await loadHands();
+   if(!active||!toggle.checked||generation!==trackingGeneration)return;
+   if(hands){try{await hands.close()}catch{}hands=null}
+   const instance=new window.Hands({locateFile:file=>handsBase+file});
+   instance.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.58,minTrackingConfidence:.52});
+   instance.onResults(results=>{if(active&&generation===trackingGeneration)onResults(results)});
+   hands=instance;modelReady=true;
+   setStatus('loading','MODEL LOADED · WAITING FOR FIRST CAMERA FRAME…');
+   if(!raf)raf=requestAnimationFrame(trackFrame);
+  }catch(error){
+   if(active&&generation===trackingGeneration)setStatus('error','HAND TRACKING UNAVAILABLE · '+(error.message||'CHECK NETWORK'));
+   console.warn('AKVERSE hand tracking:',error);
+  }finally{
+   if(generation===trackingGeneration)busy=false;
+  }
  }
  async function initSegmentation(){
   if(segmentation)return;
@@ -336,10 +348,31 @@
   }catch(error){setStatus('warning','PIXEL VANISH UNAVAILABLE · MODEL LOAD FAILED');console.warn('AKVERSE segmentation:',error)}
  }
  async function trackFrame(now){
-  if(!active)return;
-  if(toggle.checked&&video.readyState>=2&&now-lastSend>85&&hands){lastSend=now;try{await hands.send({image:video})}catch(error){setStatus('error','HAND TRACKING PAUSED · CAMERA STILL ACTIVE');console.warn(error)}}
-  if(effectMode==='vanish'&&segmentation&&video.readyState>=2&&now-lastSegSend>190){lastSegSend=now;try{await segmentation.send({image:video})}catch(error){console.warn('Pixel Vanish frame failed',error)}}
-  if(active)raf=requestAnimationFrame(trackFrame);
+  if(!active){raf=0;return}
+  if(frameLoopBusy)return;
+  frameLoopBusy=true;raf=0;
+  try{
+   if(toggle.checked&&modelReady&&hands&&video.readyState>=2&&video.videoWidth>0&&now-lastSend>90){
+    lastSend=now;if(!firstSendAt)firstSendAt=now;
+    try{
+     await hands.send({image:video});
+     if(!lastResultAt&&now-firstSendAt>8000)setStatus('error','MODEL NOT RESPONDING · CHECK NETWORK OR RELOAD');
+     else if(lastResultAt&&now-lastResultAt>3500)setStatus('warning','HAND TRACKING FRAME STALLED · RETRYING…');
+    }catch(error){
+     sendErrors++;
+     setStatus('error','HAND FRAME ERROR · '+(error&&error.message?error.message.slice(0,90):'RETRYING'));
+     console.warn('AKVERSE hand frame failed:',error);
+    }
+   }
+   if(effectMode==='vanish'&&segmentation&&video.readyState>=2&&now-lastSegSend>190){
+    lastSegSend=now;
+    try{await segmentation.send({image:video})}
+    catch(error){setStatus('warning','PIXEL VANISH FRAME FAILED · '+(error.message||'RETRYING'));console.warn('Pixel Vanish frame failed',error)}
+   }
+  }finally{
+   frameLoopBusy=false;
+   if(active&&!raf)raf=requestAnimationFrame(trackFrame);
+  }
  }
  function selectEffect(mode){
   effectMode=mode;particles=[];attractor=null;lastDistance=null;previous.clear();lastOpen.clear();lastFist.clear();lastPinch.clear();
@@ -348,7 +381,8 @@
   else{vanishState='visible';vanishParticles=[];personPresent=true;setStatus('ready','EFFECT SELECTED · '+mode.toUpperCase()+' · SHOW YOUR HAND')}
  }
  function stopTracking(){
-  active=false;detected=[];previous.clear();particles=[];vanishParticles=[];vanishState='visible';lastOpen.clear();lastFist.clear();lastPinch.clear();lastDistance=null;attractor=null;
+  active=false;trackingGeneration++;busy=false;modelReady=false;lastResultAt=0;firstSendAt=0;frameLoopBusy=false;
+  detected=[];previous.clear();particles=[];vanishParticles=[];vanishState='visible';lastOpen.clear();lastFist.clear();lastPinch.clear();lastDistance=null;attractor=null;
   if(raf)cancelAnimationFrame(raf);raf=0;
   if(hands){try{hands.close()}catch{}hands=null}
   if(segmentation){try{segmentation.close()}catch{}segmentation=null}
