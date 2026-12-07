@@ -50,3 +50,27 @@ test("local image upload restrictions remain intact", () => {
 test("service worker cache version is advanced for installed clients", () => {
   assert.match(serviceWorker, /akverse-ascii-studio-v32/);
 });
+
+
+test("rendering a new studio clears stale raster state before any renderer runs", () => {
+  assert.match(html, /function render\(animate\)\{if\(!img\)return;stop\(\);rasterState=null;clearTouchState\(\);frame=0;/);
+  for (const mode of ["pixel", "sketch", "glitch", "halftone", "typography", "liquid"]) {
+    assert.match(html, new RegExp("mode==='" + mode + "'\\\\)renderRasterStudio"));
+  }
+});
+
+test("Code Explorer restores edits only when their live source baseline matches", () => {
+  assert.match(html, /function sourceHash\(source\)/);
+  assert.match(html, /record\.sourceHash===hash/);
+  assert.match(html, /savedEditKey\(selected,baselineHash\)/);
+  assert.match(html, /original\[name\]=live/);
+  assert.match(html, /LIVE SOURCE · OLDER EDITS PRESERVED/);
+  assert.match(html, /RESTORE OLDER EDIT/);
+  assert.match(html, /LIVE ENGINE CHANGED/);
+  assert.match(html, /SOURCE BUNDLE MISMATCH/);
+});
+
+test("postMessage source bundles establish their own source baseline", () => {
+  assert.match(html, /messageSources\[name\]=source;original\[name\]=source/);
+  assert.match(html, /hasOwn\(messageSources,'index\.html'\)/);
+});
