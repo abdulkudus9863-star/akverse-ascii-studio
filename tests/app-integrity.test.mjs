@@ -178,6 +178,7 @@ test("Live Camera Studio offers nine selectable image-fragment and hand effects"
 test("one-hand gestures create coloured camera-image fragments", () => {
   assert.match(cameraEngine, /maxNumHands:2/);
   assert.match(cameraEngine, /instance\.onResults\(results=>\{if\(active&&generation===trackingGeneration\)onResults\(results\)\}\)/);
+  assert.match(cameraEngine, /await instance\.setOptions\(/);
   assert.match(cameraEngine, /function handData\(/);
   assert.match(cameraEngine, /function captureFragments\(/);
   assert.match(cameraEngine, /function spawnTrail\(/);
