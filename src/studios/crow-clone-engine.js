@@ -152,9 +152,15 @@ export function createCrowCloneEngine(options = {}) {
     // MediaPipe's segmentationMask is an opaque grayscale image, not an
     // alpha mask. Convert its luminance to alpha before compositing; drawing
     // it directly with destination-out would incorrectly erase the whole frame.
-    maskCtx.clearRect(0, 0, width, height);
-    maskCtx.drawImage(segmentationMask, 0, 0, width, height);
-    const maskPixels = maskCtx.getImageData(0, 0, width, height);
+    const maskWidth = segmentationMask.videoWidth || segmentationMask.width || width;
+    const maskHeight = segmentationMask.videoHeight || segmentationMask.height || height;
+    if (maskCanvas.width !== maskWidth || maskCanvas.height !== maskHeight) {
+      maskCanvas.width = maskWidth;
+      maskCanvas.height = maskHeight;
+    }
+    maskCtx.clearRect(0, 0, maskWidth, maskHeight);
+    maskCtx.drawImage(segmentationMask, 0, 0, maskWidth, maskHeight);
+    const maskPixels = maskCtx.getImageData(0, 0, maskWidth, maskHeight);
     for (let index = 0; index < maskPixels.data.length; index += 4) {
       const confidence = maskPixels.data[index];
       maskPixels.data[index] = 255;
@@ -168,14 +174,14 @@ export function createCrowCloneEngine(options = {}) {
     backgroundCtx.drawImage(frameCanvas, 0, 0);
     backgroundCtx.save();
     backgroundCtx.globalCompositeOperation = "destination-out";
-    backgroundCtx.drawImage(maskCanvas, 0, 0);
+    backgroundCtx.drawImage(maskCanvas, 0, 0, width, height);
     backgroundCtx.restore();
 
     personCtx.clearRect(0, 0, width, height);
     personCtx.drawImage(frameCanvas, 0, 0);
     personCtx.save();
     personCtx.globalCompositeOperation = "destination-in";
-    personCtx.drawImage(maskCanvas, 0, 0);
+    personCtx.drawImage(maskCanvas, 0, 0, width, height);
     personCtx.restore();
     hasMask = true;
     return true;
@@ -270,7 +276,7 @@ export function createCrowCloneEngine(options = {}) {
     for (let index = 0; index < count; index++) {
       const phase = index / count;
       const angle = phase * Math.PI * 2 + time * (disappearing ? 0.55 : -0.42);
-      const radius = Math.min(frameWidth, frameHeight) * (0.08 + t * (disappearing ? 0.8 : 0.7));
+      const radius = Math.min(frameWidth, frameHeight) * (disappearing ? 0.08 + t * 0.9 : 0.08 + (1 - t) * 0.9);
       const centerX = frameWidth * 0.5 + Math.cos(angle * 1.13) * radius;
       const centerY = frameHeight * 0.46 + Math.sin(angle * 1.7) * radius * 0.68;
       const direction = Math.atan2(Math.sin(angle * 1.7), Math.cos(angle * 1.13));
@@ -299,7 +305,7 @@ export function createCrowCloneEngine(options = {}) {
         particles = [];
       }
     } else if (state === "hidden") {
-      drawCrows(1, true);
+      // All birds have left the frame; keep only the clean live background.
     } else if (state === "reappearing") {
       drawCrows(progress, false);
       drawParticles(progress, false);
