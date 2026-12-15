@@ -4,10 +4,10 @@
  if(window.__akExclusiveStudioRouterV2)return;
  window.__akExclusiveStudioRouterV2=true;
  const $=id=>document.getElementById(id);
- const panels=['studio','liveCameraStudio','arCreativeStudio','airDrawStudio','handFrameStudio','rasenganStudio','particleMorphStudio'];
- const stopButtons=['cameraStop','arStop','airStop','hfStop','rsStop','pmStop'];
- const startButtons=['cameraStart','arStart','airStart','hfStart','rsStart','pmStart'];
- const bodyClasses=['ar-studio-open','air-draw-open','hand-frame-open','rasengan-open','particle-morph-open','live-camera-open','camera-studio-open'];
+ const panels=['studio','liveCameraStudio','arCreativeStudio','airDrawStudio','handFrameStudio','rasenganStudio','particleMorphStudio','crowCloneStudio'];
+ const stopButtons=['cameraStop','arStop','airStop','hfStop','rsStop','pmStop','crowStop'];
+ const startButtons=['cameraStart','arStart','airStart','hfStart','rsStart','pmStart','crowStart'];
+ const bodyClasses=['ar-studio-open','air-draw-open','hand-frame-open','rasengan-open','particle-morph-open','live-camera-open','camera-studio-open','crow-clone-open'];
  const routes={
   openAKStudio:'studio',
   openAKLiveCamera:'liveCameraStudio',
@@ -15,7 +15,8 @@
   openAKAirDraw:'airDrawStudio',
   openAKHandFrame:'handFrameStudio',
   openAKRasengan:'rasenganStudio',
-  openAKParticleMorph:'particleMorphStudio'
+  openAKParticleMorph:'particleMorphStudio',
+  openAKCrowClone:'crowCloneStudio'
  };
  // A camera request may still be pending while an engine loads its dependencies.
  // Invalidate the initiating click on every navigation/stop, and stop any stream
@@ -103,7 +104,7 @@
   wrapped.__akLifecycleWrapped=true;
   window[name]=wrapped;
  }
- const backButtons=['back','cameraBack','arBack','airBack','hfBack','rsBack','pmBack'];
+ const backButtons=['back','cameraBack','arBack','airBack','hfBack','rsBack','pmBack','crowBack'];
  for(const id of backButtons){
   const button=$(id);
   if(!button)continue;

@@ -9,17 +9,17 @@ import {
   getStudioById
 } from "../src/studios/catalog.js";
 
-test("catalog contains exactly sixteen uniquely identified studios", () => {
-  assert.equal(TOTAL_STUDIO_COUNT, 16);
-  assert.equal(STUDIO_CATALOG.length, 16);
-  assert.equal(new Set(STUDIO_CATALOG.map((studio) => studio.id)).size, 16);
+test("catalog contains exactly seventeen uniquely identified studios", () => {
+  assert.equal(TOTAL_STUDIO_COUNT, 17);
+  assert.equal(STUDIO_CATALOG.length, 17);
+  assert.equal(new Set(STUDIO_CATALOG.map((studio) => studio.id)).size, 17);
 });
 
-test("catalog preserves the ten core and six specialized studio split", () => {
+test("catalog preserves the ten core and seven specialized studio split", () => {
   assert.equal(CORE_STUDIO_COUNT, 10);
-  assert.equal(SPECIALIZED_STUDIO_COUNT, 6);
+  assert.equal(SPECIALIZED_STUDIO_COUNT, 7);
   assert.equal(STUDIO_CATALOG.filter((studio) => studio.category === "core").length, 10);
-  assert.equal(STUDIO_CATALOG.filter((studio) => studio.category === "specialized").length, 6);
+  assert.equal(STUDIO_CATALOG.filter((studio) => studio.category === "specialized").length, 7);
 });
 
 test("every catalog entry maps to an existing source file", () => {
@@ -43,4 +43,13 @@ test("specialized camera studios are explicitly marked as permission-based", () 
 test("studio lookup returns a matching entry or null", () => {
   assert.equal(getStudioById("classic-ascii")?.name, "Classic ASCII");
   assert.equal(getStudioById("not-a-real-studio"), null);
+});
+
+test("Crow Clone is registered as an isolated camera and segmentation studio", () => {
+  const crow = getStudioById("crow-clone");
+  assert.equal(crow?.name, "Crow Clone Studio");
+  assert.equal(crow?.category, "specialized");
+  assert.equal(crow?.camera, true);
+  assert.deepEqual(crow?.tracking, ["hands", "selfie-segmentation"]);
+  assert.equal(crow?.exportName, "createCrowCloneEngine");
 });
