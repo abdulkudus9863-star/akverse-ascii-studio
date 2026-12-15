@@ -345,3 +345,6 @@ export function createCrowCloneEngine(options = {}) {
     getReadyState: () => ({ hasFrame, hasMask, disposed })
   });
 }
+
+// Browser bridge for the classic studio controller; the module remains directly testable.
+if (typeof window !== "undefined") window.AKCreateCrowCloneEngine = createCrowCloneEngine;
