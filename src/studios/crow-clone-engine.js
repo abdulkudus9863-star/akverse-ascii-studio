@@ -132,7 +132,7 @@ export function createCrowCloneEngine(options = {}) {
    */
   function updateFrame(videoFrame, segmentationMask) {
     if (disposed) return false;
-    if (!videoFrame || !videoFrame.width || !videoFrame.height) return false;
+    if (!videoFrame || !(videoFrame.videoWidth || videoFrame.width) || !(videoFrame.videoHeight || videoFrame.height)) return false;
     const width = videoFrame.videoWidth || videoFrame.width;
     const height = videoFrame.videoHeight || videoFrame.height;
     if (!width || !height) return false;
