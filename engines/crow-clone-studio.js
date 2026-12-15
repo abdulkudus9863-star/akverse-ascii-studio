@@ -3,9 +3,6 @@
 */
 (()=>{'use strict';
  const $=id=>document.getElementById(id);
- const sectionId='crowCloneStudio';
- const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const HANDS_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/';
  const HANDS_FALLBACK='https://unpkg.com/@mediapipe/hands@0.4.1675469240/';
  const SEG_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/';
@@ -161,8 +158,8 @@
  $('crowDisappear').addEventListener('click',manualDisappear);
  $('crowReappear').addEventListener('click',manualReappear);
  $('crowReset').addEventListener('click',()=>{engine?.reset();setStatus('EFFECT RESET · PERSON VISIBLE','active')});
- $('crowDuration').addEventListener('input',()=>{if(engine)engine.setOptions({duration:Number($('crowDuration').value)})});
- $('crowDensity').addEventListener('input',()=>{if(engine)engine.setOptions({density:Number($('crowDensity').value)})});
+ $('crowDuration').addEventListener('input',()=>{const value=Number($('crowDuration').value);$('crowDurationValue').textContent=(value/1000).toFixed(1)+' s';if(engine)engine.setOptions({duration:value})});
+ $('crowDensity').addEventListener('input',()=>{const value=Number($('crowDensity').value);$('crowDensityValue').textContent=value.toFixed(1)+'×';if(engine)engine.setOptions({density:value})});
  window.addEventListener('pagehide',()=>{void stop('CAMERA CLOSED')});
  window.openAKCrowClone=()=>{section.hidden=false;section.classList.add('active');document.getElementById('home').style.setProperty('display','none','important');window.scrollTo({top:0,behavior:'smooth'})};
  window.stopAKCrowClone=stop;
