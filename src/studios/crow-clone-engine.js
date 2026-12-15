@@ -270,19 +270,43 @@ export function createCrowCloneEngine(options = {}) {
   }
 
   function drawCrows(progress, disappearing) {
-    const count = Math.max(8, Math.round(26 * density));
+    const count = clamp(Math.round(44 * density), 18, 96);
     const t = easeInOutCubic(progress);
     const time = lastFrame / 1000;
+    const dimension = Math.max(frameWidth, frameHeight);
     for (let index = 0; index < count; index++) {
-      const phase = index / count;
-      const angle = phase * Math.PI * 2 + time * (disappearing ? 0.55 : -0.42);
-      const radius = Math.min(frameWidth, frameHeight) * (disappearing ? 0.08 + t * 0.9 : 0.08 + (1 - t) * 0.9);
-      const centerX = frameWidth * 0.5 + Math.cos(angle * 1.13) * radius;
-      const centerY = frameHeight * 0.46 + Math.sin(angle * 1.7) * radius * 0.68;
-      const direction = Math.atan2(Math.sin(angle * 1.7), Math.cos(angle * 1.13));
-      const birdScale = 0.55 + (index % 4) * 0.17;
-      const opacity = disappearing ? clamp((progress - 0.08) * 2.4, 0, 0.96) : clamp((1 - progress) * 2.2, 0, 0.96);
-      drawCrow(ctx, centerX, centerY, birdScale, direction, opacity, time * 9 + phase * 5);
+      const particle = particles.length
+        ? particles[Math.min(particles.length - 1, Math.floor((index / count) * particles.length))]
+        : null;
+      let x;
+      let y;
+      let angle;
+      if (particle && disappearing) {
+        const dx = particle.startX - frameWidth * 0.5;
+        const dy = particle.startY - frameHeight * 0.46;
+        const length = Math.max(1, Math.hypot(dx, dy));
+        const direction = Math.atan2(dy, dx) + Math.sin(index * 1.7) * 0.42;
+        const travel = dimension * (0.18 + t * 0.9);
+        x = particle.startX + Math.cos(direction) * travel;
+        y = particle.startY + Math.sin(direction) * travel;
+        angle = direction + Math.sin(time * 2 + index) * 0.12;
+      } else if (particle) {
+        x = particle.x + (particle.targetX - particle.x) * t;
+        y = particle.y + (particle.targetY - particle.y) * t;
+        angle = Math.atan2(particle.targetY - particle.y, particle.targetX - particle.x);
+      } else {
+        const phase = index / count;
+        const direction = phase * Math.PI * 2 + time * (disappearing ? 0.55 : -0.42);
+        const radius = dimension * (disappearing ? 0.08 + t * 0.9 : 0.08 + (1 - t) * 0.9);
+        x = frameWidth * 0.5 + Math.cos(direction) * radius;
+        y = frameHeight * 0.46 + Math.sin(direction * 1.7) * radius * 0.68;
+        angle = direction;
+      }
+      const scale = 0.62 + (index % 5) * 0.13;
+      const opacity = disappearing
+        ? clamp((progress - 0.04) * 2.6, 0, 0.98)
+        : clamp((1 - progress) * 2.4, 0, 0.98);
+      drawCrow(ctx, x, y, scale, angle, opacity, time * 9 + index * 0.73);
     }
   }
 
