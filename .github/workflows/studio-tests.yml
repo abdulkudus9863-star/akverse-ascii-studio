@@ -9,7 +9,7 @@ on:
       - pixel-disintegration-effects
       - live-hand-gestures
       - separate-live-camera-engine
-      - restore/16-studios-pr6-fixes
+      - restore/16-studios-pr6-fixes\n      - feature/crow-clone-studio
       - security/camera-pwa-hardening
   pull_request:
     branches:
