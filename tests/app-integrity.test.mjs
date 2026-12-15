@@ -302,8 +302,8 @@ test("all 17 studio launchers and external engines are present", () => {
   }
   assert.ok(html.includes('<script type="module" src="/src/studios/crow-clone-engine.js"></script>'));
   assert.ok(serviceWorker.includes("/src/studios/crow-clone-engine.js"));
-  assert.match(crowEngine, /CALIBRATE DISAPPEAR SEAL/);
-  assert.match(crowEngine, /CALIBRATE RETURN SEAL/);
+  assert.ok(html.includes("CALIBRATE DISAPPEAR SEAL"));
+  assert.ok(html.includes("CALIBRATE RETURN SEAL"));
   assert.ok(crowEngine.includes("engine.beginDisappear"));
   assert.ok(crowEngine.includes("engine.beginReappear"));
   assert.doesNotThrow(() => new vm.Script(crowEngine, { filename: "crow-clone-studio.js" }));
