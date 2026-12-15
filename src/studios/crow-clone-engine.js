@@ -117,7 +117,7 @@ export function createCrowCloneEngine(options = {}) {
     frameHeight = height;
     canvas.width = width;
     canvas.height = height;
-    for (const layer of [frameCanvas, personCanvas, backgroundCanvas]) {
+    for (const layer of [frameCanvas, personCanvas, backgroundCanvas, maskCanvas]) {
       layer.width = width;
       layer.height = height;
     }
@@ -147,18 +147,33 @@ export function createCrowCloneEngine(options = {}) {
       return false;
     }
 
+    // MediaPipe's segmentationMask is an opaque grayscale image, not an
+    // alpha mask. Convert its luminance to alpha before compositing; drawing
+    // it directly with destination-out would incorrectly erase the whole frame.
+    maskCtx.clearRect(0, 0, width, height);
+    maskCtx.drawImage(segmentationMask, 0, 0, width, height);
+    const maskPixels = maskCtx.getImageData(0, 0, width, height);
+    for (let index = 0; index < maskPixels.data.length; index += 4) {
+      const confidence = maskPixels.data[index];
+      maskPixels.data[index] = 255;
+      maskPixels.data[index + 1] = 255;
+      maskPixels.data[index + 2] = 255;
+      maskPixels.data[index + 3] = confidence;
+    }
+    maskCtx.putImageData(maskPixels, 0, 0);
+
     backgroundCtx.clearRect(0, 0, width, height);
     backgroundCtx.drawImage(frameCanvas, 0, 0);
     backgroundCtx.save();
     backgroundCtx.globalCompositeOperation = "destination-out";
-    backgroundCtx.drawImage(segmentationMask, 0, 0, width, height);
+    backgroundCtx.drawImage(maskCanvas, 0, 0);
     backgroundCtx.restore();
 
     personCtx.clearRect(0, 0, width, height);
     personCtx.drawImage(frameCanvas, 0, 0);
     personCtx.save();
     personCtx.globalCompositeOperation = "destination-in";
-    personCtx.drawImage(segmentationMask, 0, 0, width, height);
+    personCtx.drawImage(maskCanvas, 0, 0);
     personCtx.restore();
     hasMask = true;
     return true;
