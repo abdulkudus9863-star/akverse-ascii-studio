@@ -12,7 +12,7 @@ import {
 test("catalog contains exactly seventeen uniquely identified studios", () => {
   assert.equal(TOTAL_STUDIO_COUNT, 17);
   assert.equal(STUDIO_CATALOG.length, 17);
-  assert.equal(new Set(STUDIO_CATALOG.map((studio) => studio.id)).size, 16);
+  assert.equal(new Set(STUDIO_CATALOG.map((studio) => studio.id)).size, 17);
 });
 
 test("catalog preserves the ten core and seven specialized studio split", () => {
