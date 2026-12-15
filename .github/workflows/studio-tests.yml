@@ -14,6 +14,7 @@ on:
       - security/camera-pwa-hardening
   pull_request:
     branches:
+      - restore/16-studios-pr6-fixes
       - main
       - ar-true-3d-orbit-upgrade
 
