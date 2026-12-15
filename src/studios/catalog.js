@@ -23,7 +23,8 @@ export const STUDIO_CATALOG = Object.freeze([
   { id: "air-draw", name: "AKVERSE Air Draw", category: "specialized", source: "engines/air-draw-studio.js", camera: true, tracking: ["hands"] },
   { id: "hand-frame", name: "AKVERSE Hand Frame", category: "specialized", source: "engines/hand-frame-studio.js", camera: true, tracking: ["hands"] },
   { id: "rasengan", name: "AKVERSE Rasengan Studio", category: "specialized", source: "engines/rasengan-studio.js", camera: true, tracking: ["hands"] },
-  { id: "particle-morph", name: "AKVERSE Particle Morph Studio", category: "specialized", source: "engines/particle-morph-studio.js", camera: true, tracking: ["hands"], renderer: "webgl" },\n  { id: "crow-clone", name: "Crow Clone Studio", category: "specialized", source: "src/studios/crow-clone-engine.js", exportName: "createCrowCloneEngine", camera: true, tracking: ["hands", "selfie-segmentation"], renderer: "canvas2d" }
+  { id: "particle-morph", name: "AKVERSE Particle Morph Studio", category: "specialized", source: "engines/particle-morph-studio.js", camera: true, tracking: ["hands"], renderer: "webgl" },
+  { id: "crow-clone", name: "Crow Clone Studio", category: "specialized", source: "src/studios/crow-clone-engine.js", exportName: "createCrowCloneEngine", camera: true, tracking: ["hands", "selfie-segmentation"], renderer: "canvas2d" }
 ]);
 
 export const CORE_STUDIO_COUNT = STUDIO_CATALOG.filter((studio) => studio.category === "core").length;
