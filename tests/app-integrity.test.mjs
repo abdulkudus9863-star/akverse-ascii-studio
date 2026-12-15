@@ -10,6 +10,7 @@ const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", impo
 const cameraEngine = readFileSync(new URL("../engines/live-camera-studio.js", import.meta.url), "utf8");
 const arEngine = readFileSync(new URL("../engines/ar-creative-studio.js", import.meta.url), "utf8");
 const airDrawEngine = readFileSync(new URL("../engines/air-draw-studio.js", import.meta.url), "utf8");
+const crowEngine = readFileSync(new URL("../engines/crow-clone-studio.js", import.meta.url), "utf8");
 
 test("all inline application scripts parse", () => {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
@@ -20,10 +21,10 @@ test("all inline application scripts parse", () => {
   assert.doesNotThrow(() => new vm.Script(cameraEngine, { filename: "live-camera-studio.js" }));
 });
 
-test("sixteen studio cards are registered and the new renderer is routed", () => {
+test("seventeen studio cards are registered and Crow Clone is routed", () => {
   const modes = [...html.matchAll(/data-mode="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(modes.length, 16);
-  for (const mode of ["classic", "particle", "living", "brush", "pixel", "sketch", "glitch", "halftone", "typography", "liquid", "livecamera", "ar", "airdraw", "handframe", "rasengan", "particle-morph"]) {
+  assert.equal(modes.length, 17);
+  for (const mode of ["classic", "particle", "living", "brush", "pixel", "sketch", "glitch", "halftone", "typography", "liquid", "livecamera", "ar", "airdraw", "handframe", "rasengan", "particle-morph", "crow-clone"]) {
     assert.ok(modes.includes(mode), "missing studio card: " + mode);
   }
   assert.match(html, /mode==='liquid'\)renderRasterStudio\(liquidMosaicStudio/);
@@ -284,14 +285,15 @@ test("Air Draw engine parses independently and stops camera tracks", () => {
   assert.match(airDrawEngine, /getTracks\(\)\.forEach\(t=>t\.stop\(\)\)/);
 });
 
-test("all 16 studio launchers and external engines are present", () => {
+test("all 17 studio launchers and external engines are present", () => {
   for (const [mode, launcher, engine] of [
     ["livecamera", "openAKLiveCamera", "live-camera-studio.js"],
     ["ar", "openAKARStudio", "ar-creative-studio.js"],
     ["airdraw", "openAKAirDraw", "air-draw-studio.js"],
     ["handframe", "openAKHandFrame", "hand-frame-studio.js"],
     ["rasengan", "openAKRasengan", "rasengan-studio.js"],
-    ["particle-morph", "openAKParticleMorph", "particle-morph-studio.js"]
+    ["particle-morph", "openAKParticleMorph", "particle-morph-studio.js"],
+    ["crow-clone", "openAKCrowClone", "crow-clone-studio.js"]
   ]) {
     assert.match(html, new RegExp('data-mode="' + mode + '"'));
     assert.match(html, new RegExp(launcher));
