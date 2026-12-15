@@ -300,14 +300,14 @@ test("all 17 studio launchers and external engines are present", () => {
     assert.match(html, new RegExp('<script src="/engines/' + engine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"></script>'));
     assert.match(serviceWorker, new RegExp('/engines/' + engine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   }
-  assert.match(html, /<script type="module" src="\\/src\\/studios\\/crow-clone-engine\\.js"><\\/script>/);
-  assert.match(serviceWorker, /\\/src\\/studios\\/crow-clone-engine\\.js/);
+  assert.ok(html.includes('<script type="module" src="/src/studios/crow-clone-engine.js"></script>'));
+  assert.ok(serviceWorker.includes("/src/studios/crow-clone-engine.js"));
   assert.match(crowEngine, /CALIBRATE DISAPPEAR SEAL/);
   assert.match(crowEngine, /CALIBRATE RETURN SEAL/);
-  assert.match(crowEngine, /engine\\.beginDisappear/);
-  assert.match(crowEngine, /engine\\.beginReappear/);
+  assert.ok(crowEngine.includes("engine.beginDisappear"));
+  assert.ok(crowEngine.includes("engine.beginReappear"));
   assert.doesNotThrow(() => new vm.Script(crowEngine, { filename: "crow-clone-studio.js" }));
-  assert.match(html, /exclusive-studio-router\\.js/);
+  assert.ok(html.includes("exclusive-studio-router.js"));
 });
 test("raster state is cleared before a new studio render", () => {
   assert.match(html, /function render\(animate\)\{if\(!img\)return;stop\(\);rasterState=null;clearTouchState\(\)/);
