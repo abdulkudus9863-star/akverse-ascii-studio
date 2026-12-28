@@ -354,7 +354,10 @@ test("Eye Vision is a permanent camera-free studio with automatic ASCII blinking
   assert.match(html, /NO CAMERA/);
   assert.ok(eyeEngine.includes("window.openAKEyeVision=()=>requestAnimationFrame(start)"));
   assert.match(eyeEngine, /requestAnimationFrame\(draw\)/);
-  assert.match(eyeEngine, /blinkStart/);\n  assert.match(eyeEngine, /scheduleBlink/);\n  assert.match(eyeEngine, /function eyelid/);\n  assert.match(eyeEngine, /DOTTED|NATURAL DOT BLINK/);
+  assert.match(eyeEngine, /blinkStart/);
+  assert.match(eyeEngine, /scheduleBlink/);
+  assert.match(eyeEngine, /function eyelid/);
+  assert.match(eyeEngine, /NATURAL DOT BLINK/);
   assert.doesNotMatch(eyeEngine, /getUserMedia|MediaPipe|navigator\.mediaDevices/);
   assert.doesNotThrow(() => new vm.Script(eyeEngine, { filename: "eye-vision-studio.js" }));
 });
