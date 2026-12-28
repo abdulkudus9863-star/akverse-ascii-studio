@@ -338,7 +338,7 @@ test("PWA manifest and offline shell entries exist", () => {
   assert.equal(manifest.start_url, "/");
   assert.equal(manifest.display, "standalone");
   assert.ok(manifest.icons.some(icon => icon.src === "/icon.svg"));
-  assert.match(serviceWorker, /akverse-ascii-studio-v66/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v67/);
   assert.match(serviceWorker, /'\/index\.html'/);
   assert.match(serviceWorker, /'\/manifest\.webmanifest'/);
 });
@@ -348,7 +348,7 @@ test("Eye Vision is a permanent camera-free studio with automatic ASCII blinking
   assert.match(html, /id="eyeVisionStudio"/);
   assert.match(html, /id="eyeCanvas"/);
   assert.match(html, /NO CAMERA/);
-  assert.match(eyeEngine, /window\.openAKEyeVision=start/);
+  assert.match(eyeEngine, /window\\.openAKEyeVision=\(\)=>requestAnimationFrame\(start\)/);
   assert.match(eyeEngine, /requestAnimationFrame\(draw\)/);
   assert.match(eyeEngine, /blinkStart/);
   assert.doesNotMatch(eyeEngine, /getUserMedia|MediaPipe|navigator\.mediaDevices/);
