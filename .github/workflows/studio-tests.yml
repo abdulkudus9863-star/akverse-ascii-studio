@@ -10,9 +10,11 @@ on:
       - live-hand-gestures
       - separate-live-camera-engine
       - restore/16-studios-pr6-fixes
+      - feature/crow-clone-studio
       - security/camera-pwa-hardening
   pull_request:
     branches:
+      - restore/16-studios-pr6-fixes
       - main
       - ar-true-3d-orbit-upgrade
 

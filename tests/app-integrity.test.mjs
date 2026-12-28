@@ -10,6 +10,9 @@ const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", impo
 const cameraEngine = readFileSync(new URL("../engines/live-camera-studio.js", import.meta.url), "utf8");
 const arEngine = readFileSync(new URL("../engines/ar-creative-studio.js", import.meta.url), "utf8");
 const airDrawEngine = readFileSync(new URL("../engines/air-draw-studio.js", import.meta.url), "utf8");
+const crowEngine = readFileSync(new URL("../engines/crow-clone-studio.js", import.meta.url), "utf8");
+const eyeEngine = readFileSync(new URL("../engines/eye-vision-studio.js", import.meta.url), "utf8");
+const eyePortrait = readFileSync(new URL("../engines/eye-vision-portrait.js", import.meta.url), "utf8");
 
 test("all inline application scripts parse", () => {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
@@ -20,10 +23,10 @@ test("all inline application scripts parse", () => {
   assert.doesNotThrow(() => new vm.Script(cameraEngine, { filename: "live-camera-studio.js" }));
 });
 
-test("sixteen studio cards are registered and the new renderer is routed", () => {
+test("seventeen studio cards are registered and Crow Clone is routed", () => {
   const modes = [...html.matchAll(/data-mode="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(modes.length, 16);
-  for (const mode of ["classic", "particle", "living", "brush", "pixel", "sketch", "glitch", "halftone", "typography", "liquid", "livecamera", "ar", "airdraw", "handframe", "rasengan", "particle-morph"]) {
+  assert.equal(modes.length, 18);
+  for (const mode of ["classic", "particle", "living", "brush", "pixel", "sketch", "glitch", "halftone", "typography", "liquid", "livecamera", "ar", "airdraw", "handframe", "rasengan", "particle-morph", "crow-clone", "eye-vision"]) {
     assert.ok(modes.includes(mode), "missing studio card: " + mode);
   }
   assert.match(html, /mode==='liquid'\)renderRasterStudio\(liquidMosaicStudio/);
@@ -54,7 +57,7 @@ test("local image upload restrictions remain intact", () => {
 });
 
 test("service worker cache version is advanced for installed clients", () => {
-  assert.match(serviceWorker, /akverse-ascii-studio-v65/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v70/);
   assert.match(serviceWorker, /\/engines\/live-camera-studio\.js/);
   assert.match(serviceWorker, /\/engines\/air-draw-studio\.js/);
 });
@@ -284,21 +287,30 @@ test("Air Draw engine parses independently and stops camera tracks", () => {
   assert.match(airDrawEngine, /getTracks\(\)\.forEach\(t=>t\.stop\(\)\)/);
 });
 
-test("all 16 studio launchers and external engines are present", () => {
+test("all 17 studio launchers and external engines are present", () => {
   for (const [mode, launcher, engine] of [
     ["livecamera", "openAKLiveCamera", "live-camera-studio.js"],
     ["ar", "openAKARStudio", "ar-creative-studio.js"],
     ["airdraw", "openAKAirDraw", "air-draw-studio.js"],
     ["handframe", "openAKHandFrame", "hand-frame-studio.js"],
     ["rasengan", "openAKRasengan", "rasengan-studio.js"],
-    ["particle-morph", "openAKParticleMorph", "particle-morph-studio.js"]
+    ["particle-morph", "openAKParticleMorph", "particle-morph-studio.js"],
+    ["crow-clone", "openAKCrowClone", "crow-clone-studio.js"],
+    ["eye-vision", "openAKEyeVision", "eye-vision-studio.js"]
   ]) {
     assert.match(html, new RegExp('data-mode="' + mode + '"'));
     assert.match(html, new RegExp(launcher));
     assert.match(html, new RegExp('<script src="/engines/' + engine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"></script>'));
     assert.match(serviceWorker, new RegExp('/engines/' + engine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   }
-  assert.match(html, /exclusive-studio-router\.js/);
+  assert.ok(html.includes('<script type="module" src="/src/studios/crow-clone-engine.js"></script>'));
+  assert.ok(serviceWorker.includes("/src/studios/crow-clone-engine.js"));
+  assert.ok(html.includes("CALIBRATE DISAPPEAR SEAL"));
+  assert.ok(html.includes("CALIBRATE RETURN SEAL"));
+  assert.ok(crowEngine.includes("engine.beginDisappear"));
+  assert.ok(crowEngine.includes("engine.beginReappear"));
+  assert.doesNotThrow(() => new vm.Script(crowEngine, { filename: "crow-clone-studio.js" }));
+  assert.ok(html.includes("exclusive-studio-router.js"));
 });
 test("raster state is cleared before a new studio render", () => {
   assert.match(html, /function render\(animate\)\{if\(!img\)return;stop\(\);rasterState=null;clearTouchState\(\)/);
@@ -327,7 +339,25 @@ test("PWA manifest and offline shell entries exist", () => {
   assert.equal(manifest.start_url, "/");
   assert.equal(manifest.display, "standalone");
   assert.ok(manifest.icons.some(icon => icon.src === "/icon.svg"));
-  assert.match(serviceWorker, /akverse-ascii-studio-v65/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v70/);
   assert.match(serviceWorker, /'\/index\.html'/);
   assert.match(serviceWorker, /'\/manifest\.webmanifest'/);
+});
+
+test("Eye Vision is a permanent camera-free studio with automatic ASCII blinking", () => {
+  assert.match(html, /data-mode="eye-vision"/);
+  assert.match(html, /id="eyeVisionStudio"/);
+  assert.match(html, /id="eyeCanvas"/);
+  assert.match(html, /eye-vision-portrait.js/);
+  assert.ok(eyePortrait.includes("data:image/jpeg;base64,"));
+  assert.match(eyeEngine, /portrait\.naturalWidth/);
+  assert.match(html, /NO CAMERA/);
+  assert.ok(eyeEngine.includes("window.openAKEyeVision=()=>requestAnimationFrame(start)"));
+  assert.match(eyeEngine, /requestAnimationFrame\(draw\)/);
+  assert.match(eyeEngine, /blinkStart/);
+  assert.match(eyeEngine, /scheduleBlink/);
+  assert.match(eyeEngine, /function eyelid/);
+  assert.match(eyeEngine, /NATURAL DOT BLINK/);
+  assert.doesNotMatch(eyeEngine, /getUserMedia|MediaPipe|navigator\.mediaDevices/);
+  assert.doesNotThrow(() => new vm.Script(eyeEngine, { filename: "eye-vision-studio.js" }));
 });

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:studios": "node --test tests/studios.test.mjs",
+    "test:studios": "node --test tests/studios.test.mjs tests/studio-catalog.test.mjs tests/crow-clone-engine.test.mjs",
     "test": "npm run test:studios && node --test tests/app-integrity.test.mjs"
   }
 }
