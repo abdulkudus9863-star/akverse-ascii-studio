@@ -275,7 +275,7 @@ body.code-workspace .ide-statusbar,body.code-workspace .code-status{flex:0 0 aut
 .ide-live-frame{display:block;flex:1 1 0;width:100%;height:100%;min-height:0;border:0;background:#050705}
 .ide-editor.preview-visible .ide-editor-workarea{display:flex!important}
 @media(max-width:760px){.ide-editor.preview-visible .ide-editor-workarea{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(180px,43%);gap:0}.ide-editor.preview-visible .ide-source-pane{min-height:0;flex:none}.ide-editor.preview-visible .ide-live-preview{display:flex;min-height:0;width:100%;border-left:0;border-top:1px solid #26372b}.ide-live-preview-head{height:32px;flex-basis:32px}.ide-editor.preview-visible .code-editor{min-height:0}}
-</style><style id="rasengan-styles">
+.eye-effects{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0 8px}.eye-effects-label{font:9px ui-monospace,monospace;letter-spacing:.13em;color:#8c948c;margin-right:5px}.eye-effects .btn{font-size:9px;padding:9px 11px;min-height:34px}.eye-effects .btn.active{border-color:#6f9b78;background:#142319;color:#c6e8ca}@media(max-width:600px){.eye-effects{gap:6px}.eye-effects-label{width:100%}.eye-effects .btn{flex:1 1 auto;font-size:8px;padding:9px 7px}}</style><style id="rasengan-styles">
 #rasenganStudio{display:none;margin-top:18px;color:#dce9df}#rasenganStudio.active{display:block}
 .mode-card.rasengan{background:#080d09!important;border-color:#31573a!important}.mode-card.rasengan .glyph,.mode-card.rasengan .choose{color:#9cffaa!important}
 .rs-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px;margin-bottom:12px;border:1px solid #29402d;background:#080d09}
@@ -598,6 +598,14 @@ body.ar-studio-open{overflow:hidden}
 <section id="eyeVisionStudio" aria-label="AKVERSE Eye Vision Studio" hidden>
  <div class="eye-toolbar"><button type="button" class="btn" id="eyeBack">← Back to studios</button><span class="eye-kicker">AKVERSE / EYE VISION · STUDIO 018</span><span class="eye-status" id="eyeStatus" role="status" aria-live="polite">READY · CAMERA-FREE ANIMATION</span></div>
  <div class="eye-stage-wrap"><canvas id="eyeCanvas" aria-label="Dotted face portrait with natural automatic blinking"></canvas><div class="eye-overlay"><span>AKVERSE EYE VISION</span><small>DOTTED FACE PORTRAIT · NATURAL BLINK · NO CAMERA</small></div></div>
+ <div class="eye-effects" role="group" aria-label="Portrait animation effects">
+  <span class="eye-effects-label">ANIMATION EFFECT</span>
+  <button type="button" class="btn" data-eye-effect="fly" aria-pressed="false">FLY IN</button>
+  <button type="button" class="btn" data-eye-effect="spiral" aria-pressed="false">SPIRAL</button>
+  <button type="button" class="btn active" data-eye-effect="scan" aria-pressed="true">SCAN REVEAL</button>
+  <button type="button" class="btn" data-eye-effect="explode" aria-pressed="false">EXPLOSION ASSEMBLE</button>
+  <button type="button" class="btn" data-eye-effect="wave" aria-pressed="false">WAVE SWEEP</button>
+ </div>
  <div class="eye-actions"><button type="button" class="btn primary" id="eyePlay">PLAY ANIMATION</button><button type="button" class="btn" id="eyeStop">PAUSE</button><span>Animation runs locally in your browser. No image upload or camera access.</span></div>
 </section>
 <section id="codeExplorer" class="ide-shell">
