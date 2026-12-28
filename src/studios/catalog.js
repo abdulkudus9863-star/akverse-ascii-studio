@@ -1,5 +1,5 @@
 /**
- * AKVERSE ASCII STUDIO — canonical 17-studio source catalog.
+ * AKVERSE ASCII STUDIO — canonical 18-studio source catalog.
  *
  * This catalog describes the production studio inventory without changing
  * the production entry point. Core raster renderers are modular ES modules;
@@ -24,7 +24,8 @@ export const STUDIO_CATALOG = Object.freeze([
   { id: "hand-frame", name: "AKVERSE Hand Frame", category: "specialized", source: "engines/hand-frame-studio.js", camera: true, tracking: ["hands"] },
   { id: "rasengan", name: "AKVERSE Rasengan Studio", category: "specialized", source: "engines/rasengan-studio.js", camera: true, tracking: ["hands"] },
   { id: "particle-morph", name: "AKVERSE Particle Morph Studio", category: "specialized", source: "engines/particle-morph-studio.js", camera: true, tracking: ["hands"], renderer: "webgl" },
-  { id: "crow-clone", name: "Crow Clone Studio", category: "specialized", source: "src/studios/crow-clone-engine.js", exportName: "createCrowCloneEngine", camera: true, tracking: ["hands", "selfie-segmentation"], renderer: "canvas2d" }
+  { id: "crow-clone", name: "Crow Clone Studio", category: "specialized", source: "src/studios/crow-clone-engine.js", exportName: "createCrowCloneEngine", camera: true, tracking: ["hands", "selfie-segmentation"], renderer: "canvas2d" },
+  { id: "eye-vision", name: "Eye Vision Studio", category: "specialized", source: "engines/eye-vision-studio.js", camera: false, renderer: "canvas2d", animation: "automatic-blink" }
 ]);
 
 export const CORE_STUDIO_COUNT = STUDIO_CATALOG.filter((studio) => studio.category === "core").length;
