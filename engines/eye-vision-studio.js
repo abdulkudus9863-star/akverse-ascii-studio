@@ -73,7 +73,7 @@
   ctx.globalAlpha=1;
   if(!reduced)raf=requestAnimationFrame(draw);
  }
- window.AKStartEyeVision=start;window.AKStopEyeVision=stop;
+ window.AKStartEyeVision=start;window.AKStopEyeVision=stop;window.openAKEyeVision=start;
  $('eyeBack')?.addEventListener('click',stop);
  $('eyeStop')?.addEventListener('click',()=>{stop();$('eyeStatus').textContent='ANIMATION PAUSED'});
  $('eyePlay')?.addEventListener('click',start);
