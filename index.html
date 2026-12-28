@@ -953,7 +953,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
    else if(engineModes[selected]){
     const response=await fetch('/index.html',{cache:'no-store'});if(!response.ok)throw new Error('Could not load the studio runtime');
     html=await response.text();
-    if(selected!=='engines/live-camera-studio.js'&&selected!=='engines/ar-creative-studio.js'&&selected!=='engines/air-draw-studio.js'&&selected!=='engines/hand-frame-studio.js'&&selected!=='engines/rasengan-studio.js'&&selected!=='engines/particle-morph-studio.js'){
+    if(selected!=='engines/live-camera-studio.js'&&selected!=='engines/ar-creative-studio.js'&&selected!=='engines/air-draw-studio.js'&&selected!=='engines/hand-frame-studio.js'&&selected!=='engines/rasengan-studio.js'&&selected!=='engines/particle-morph-studio.js'&&selected!=='engines/eye-vision-studio.js'){
     const fnNames={'engines/classic.js':'ascii','engines/neon-particle.js':'particles','engines/living-portrait.js':'livingAscii','engines/magic-brush.js':'magicBrush','engines/pixel-studio.js':'pixelStudio','engines/sketch-studio.js':'sketchStudio','engines/glitch-studio.js':'glitchStudio','engines/halftone-studio.js':'halftoneStudio','engines/typography-studio.js':'typographyStudio','engines/liquid-mosaic.js':'liquidMosaicStudio'};
     const fn='function '+fnNames[selected]+'(',src=view.value,start=html.indexOf(fn);
     if(start<0)throw new Error('Selected engine is not present in the runtime');
