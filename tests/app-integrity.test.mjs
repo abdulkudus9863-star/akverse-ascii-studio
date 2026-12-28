@@ -57,7 +57,7 @@ test("local image upload restrictions remain intact", () => {
 });
 
 test("service worker cache version is advanced for installed clients", () => {
-  assert.match(serviceWorker, /akverse-ascii-studio-v67/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v70/);
   assert.match(serviceWorker, /\/engines\/live-camera-studio\.js/);
   assert.match(serviceWorker, /\/engines\/air-draw-studio\.js/);
 });
@@ -339,7 +339,7 @@ test("PWA manifest and offline shell entries exist", () => {
   assert.equal(manifest.start_url, "/");
   assert.equal(manifest.display, "standalone");
   assert.ok(manifest.icons.some(icon => icon.src === "/icon.svg"));
-  assert.match(serviceWorker, /akverse-ascii-studio-v67/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v70/);
   assert.match(serviceWorker, /'\/index\.html'/);
   assert.match(serviceWorker, /'\/manifest\.webmanifest'/);
 });
@@ -354,7 +354,7 @@ test("Eye Vision is a permanent camera-free studio with automatic ASCII blinking
   assert.match(html, /NO CAMERA/);
   assert.ok(eyeEngine.includes("window.openAKEyeVision=()=>requestAnimationFrame(start)"));
   assert.match(eyeEngine, /requestAnimationFrame\(draw\)/);
-  assert.match(eyeEngine, /blinkStart/);
+  assert.match(eyeEngine, /blinkStart/);\n  assert.match(eyeEngine, /scheduleBlink/);\n  assert.match(eyeEngine, /function eyelid/);\n  assert.match(eyeEngine, /DOTTED|NATURAL DOT BLINK/);
   assert.doesNotMatch(eyeEngine, /getUserMedia|MediaPipe|navigator\.mediaDevices/);
   assert.doesNotThrow(() => new vm.Script(eyeEngine, { filename: "eye-vision-studio.js" }));
 });
