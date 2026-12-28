@@ -1,4 +1,4 @@
-const CACHE='akverse-ascii-studio-v68';
+const CACHE='akverse-ascii-studio-v69';
 const SHELL=['/','/index.html','/manifest.webmanifest','/icon.svg','/engines/live-camera-studio.js','/engines/ar-creative-studio.js','/engines/air-draw-studio.js','/engines/hand-frame-studio.js','/engines/rasengan-studio.js','/engines/particle-morph-studio.js','/src/studios/crow-clone-engine.js','/engines/crow-clone-studio.js','/engines/eye-vision-portrait.js','/engines/eye-vision-studio.js','/engines/exclusive-studio-router.js'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
