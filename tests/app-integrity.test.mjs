@@ -348,7 +348,7 @@ test("Eye Vision is a permanent camera-free studio with automatic ASCII blinking
   assert.match(html, /id="eyeVisionStudio"/);
   assert.match(html, /id="eyeCanvas"/);
   assert.match(html, /NO CAMERA/);
-  assert.match(eyeEngine, /window\\.openAKEyeVision=\(\)=>requestAnimationFrame\(start\)/);
+  assert.ok(eyeEngine.includes("window.openAKEyeVision=()=>requestAnimationFrame(start)"));
   assert.match(eyeEngine, /requestAnimationFrame\(draw\)/);
   assert.match(eyeEngine, /blinkStart/);
   assert.doesNotMatch(eyeEngine, /getUserMedia|MediaPipe|navigator\.mediaDevices/);
