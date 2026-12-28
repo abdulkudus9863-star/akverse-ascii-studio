@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const serviceWorker = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+const lifecycleRouter = readFileSync(new URL("../engines/exclusive-studio-router.js", import.meta.url), "utf8");
+const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
 const cameraEngine = readFileSync(new URL("../engines/live-camera-studio.js", import.meta.url), "utf8");
 const arEngine = readFileSync(new URL("../engines/ar-creative-studio.js", import.meta.url), "utf8");
 const airDrawEngine = readFileSync(new URL("../engines/air-draw-studio.js", import.meta.url), "utf8");
@@ -18,10 +20,10 @@ test("all inline application scripts parse", () => {
   assert.doesNotThrow(() => new vm.Script(cameraEngine, { filename: "live-camera-studio.js" }));
 });
 
-test("thirteen studio cards are registered and the new renderer is routed", () => {
+test("sixteen studio cards are registered and the new renderer is routed", () => {
   const modes = [...html.matchAll(/data-mode="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(modes.length, 13);
-  for (const mode of ["classic", "particle", "living", "brush", "pixel", "sketch", "glitch", "halftone", "typography", "liquid", "livecamera", "ar", "airdraw"]) {
+  assert.equal(modes.length, 16);
+  for (const mode of ["classic", "particle", "living", "brush", "pixel", "sketch", "glitch", "halftone", "typography", "liquid", "livecamera", "ar", "airdraw", "handframe", "rasengan", "particle-morph"]) {
     assert.ok(modes.includes(mode), "missing studio card: " + mode);
   }
   assert.match(html, /mode==='liquid'\)renderRasterStudio\(liquidMosaicStudio/);
@@ -52,7 +54,7 @@ test("local image upload restrictions remain intact", () => {
 });
 
 test("service worker cache version is advanced for installed clients", () => {
-  assert.match(serviceWorker, /akverse-ascii-studio-v42/);
+  assert.match(serviceWorker, /akverse-ascii-studio-v65/);
   assert.match(serviceWorker, /\/engines\/live-camera-studio\.js/);
   assert.match(serviceWorker, /\/engines\/air-draw-studio\.js/);
 });
@@ -129,7 +131,7 @@ test("Live Camera Studio is isolated and requests camera only after Start", () =
   assert.match(html, /id="liveCameraStudio"/);
   assert.match(html, /data-code-file="engines\/live-camera-studio\.js"/);
   assert.match(html, /<script src="\/engines\/live-camera-studio\.js"><\/script>/);
-  assert.match(html, /name==='engines\/live-camera-studio\.js'/);
+  assert.match(html, /fetchLiveSource\(name\)/);
   assert.match(html, /selectedMode==="livecamera"/);
   assert.match(html, /id="cameraStart"/);
   assert.match(cameraEngine, /navigator\.mediaDevices\.getUserMedia/);
@@ -175,7 +177,8 @@ test("Live Camera Studio offers nine selectable image-fragment and hand effects"
 });
 test("one-hand gestures create coloured camera-image fragments", () => {
   assert.match(cameraEngine, /maxNumHands:2/);
-  assert.match(cameraEngine, /hands\.onResults\(onResults\)/);
+  assert.match(cameraEngine, /instance\.onResults\(results=>\{if\(active&&generation===trackingGeneration\)onResults\(results\)\}\)/);
+  assert.match(cameraEngine, /await instance\.setOptions\(/);
   assert.match(cameraEngine, /function handData\(/);
   assert.match(cameraEngine, /function captureFragments\(/);
   assert.match(cameraEngine, /function spawnTrail\(/);
@@ -203,15 +206,34 @@ test("Pixel Vanish uses person segmentation and rebuilds saved image fragments",
 });
 test("hand tracking remains opt-in to camera permission and has a graceful load failure", () => {
   assert.match(cameraEngine, /start\.addEventListener\('click'/);
-  assert.match(cameraEngine, /loadScript\(CDN\+\'hands\.js\'/);
+  assert.match(cameraEngine, /@mediapipe\/hands@0\.4\.1675469240/);
+  assert.match(cameraEngine, /@mediapipe\/selfie_segmentation@0\.1\.1675465747/);
+  assert.match(cameraEngine, /unpkg\.com\/\@mediapipe\/hands@0\.4\.1675469240/);
+  assert.match(cameraEngine, /unpkg\.com\/\@mediapipe\/selfie_segmentation@0\.1\.1675465747/);
+  assert.match(cameraEngine, /Vision library load timed out/);
+  assert.match(cameraEngine, /handLoader=null/);
+  assert.match(cameraEngine, /segLoader=null/);
+  assert.match(cameraEngine, /locateFile:file=>handsBase\+file/);
+  assert.match(cameraEngine, /locateFile:file=>segmentationBase\+file/);
   assert.match(cameraEngine, /HAND TRACKING UNAVAILABLE/);
   assert.match(cameraEngine, /hands\.close\(\)/);
   assert.match(cameraEngine, /track\.stop\(\)/);
 });
+test("hand effects report real MediaPipe frame results instead of optimistic readiness", () => {
+  assert.match(cameraEngine, /lastResultAt=performance\.now\(\)/);
+  assert.match(cameraEngine, /MODEL LOADED · WAITING FOR FIRST CAMERA FRAME/);
+  assert.match(cameraEngine, /MODEL NOT RESPONDING · CHECK NETWORK OR RELOAD/);
+  assert.match(cameraEngine, /HAND DETECTED · /);
+  assert.match(cameraEngine, /MODEL ACTIVE · NO HAND DETECTED/);
+  assert.match(cameraEngine, /generation===trackingGeneration/);
+  assert.match(cameraEngine, /frameLoopGeneration===generation/);
+  assert.match(cameraEngine, /distance\(landmarks\[tip\],wrist\)>distance\(landmarks\[pips\[i\]\],wrist\)\*1\.12/);
+});
+
 test("Live Camera Studio is a dedicated source module shown in Code Workspace", () => {
   assert.match(html, /data-code-file="engines\/live-camera-studio\.js"/);
   assert.match(html, /<script src="\/engines\/live-camera-studio\.js"><\/script>/);
-  assert.match(html, /name==='engines\/live-camera-studio\.js'/);
+  assert.match(html, /fetchLiveSource\(name\)/);
   assert.match(cameraEngine, /data-camera-effect/);
   assert.match(html, /engines\/live-camera-studio\.js':'livecamera/);
   assert.match(html, /selectedMode==="livecamera"/);
@@ -222,7 +244,7 @@ test("AR Creative Studio is a separate selectable studio and source file", () =>
   assert.match(html, /id="arCreativeStudio"/);
   assert.match(html, /data-code-file="engines\/ar-creative-studio\.js"/);
   assert.match(html, /<script src="\/engines\/ar-creative-studio\.js"><\/script>/);
-  assert.match(html, /name==='engines\/ar-creative-studio\.js'/);
+  assert.match(html, /fetchLiveSource\(name\)/);
   assert.match(html, /selectedMode==="ar"/);
   assert.match(arEngine, /getUserMedia/);
   assert.match(arEngine, /start\.addEventListener\('click',startCamera\)/);
@@ -230,7 +252,7 @@ test("AR Creative Studio is a separate selectable studio and source file", () =>
   assert.match(arEngine, /new FaceMesh/);
   assert.match(arEngine, /new THREE\.WebGLRenderer/);
   assert.match(arEngine, /new THREE\.LineBasicMaterial/);
-  assert.ok(arEngine.includes('selectedMode!=="ar"'));
+  assert.match(arEngine, /root\.dataset\.engineReady='true'/);
   assert.match(arEngine, /Pinch/);
   assert.match(arEngine, /Jupiter/);
 });
@@ -243,7 +265,7 @@ test("AKVERSE Air Draw is an isolated studio with a separate Code Workspace engi
   assert.match(html, /id="airDrawStudio"/);
   assert.match(html, /data-code-file="engines\/air-draw-studio\.js"/);
   assert.match(html, /<script src="\/engines\/air-draw-studio\.js"><\/script>/);
-  assert.match(html, /name==='engines\/air-draw-studio\.js'/);
+  assert.match(html, /fetchLiveSource\(name\)/);
   assert.match(html, /'engines\/air-draw-studio\.js':'airdraw'/);
   assert.match(html, /selectedMode==="airdraw"/);
   assert.match(airDrawEngine, /navigator\.mediaDevices\?\.getUserMedia/);
@@ -260,4 +282,52 @@ test("AKVERSE Air Draw is an isolated studio with a separate Code Workspace engi
 test("Air Draw engine parses independently and stops camera tracks", () => {
   assert.doesNotThrow(() => new vm.Script(airDrawEngine, { filename: "air-draw-studio.js" }));
   assert.match(airDrawEngine, /getTracks\(\)\.forEach\(t=>t\.stop\(\)\)/);
+});
+
+test("all 16 studio launchers and external engines are present", () => {
+  for (const [mode, launcher, engine] of [
+    ["livecamera", "openAKLiveCamera", "live-camera-studio.js"],
+    ["ar", "openAKARStudio", "ar-creative-studio.js"],
+    ["airdraw", "openAKAirDraw", "air-draw-studio.js"],
+    ["handframe", "openAKHandFrame", "hand-frame-studio.js"],
+    ["rasengan", "openAKRasengan", "rasengan-studio.js"],
+    ["particle-morph", "openAKParticleMorph", "particle-morph-studio.js"]
+  ]) {
+    assert.match(html, new RegExp('data-mode="' + mode + '"'));
+    assert.match(html, new RegExp(launcher));
+    assert.match(html, new RegExp('<script src="/engines/' + engine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"></script>'));
+    assert.match(serviceWorker, new RegExp('/engines/' + engine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  }
+  assert.match(html, /exclusive-studio-router\.js/);
+});
+test("raster state is cleared before a new studio render", () => {
+  assert.match(html, /function render\(animate\)\{if\(!img\)return;stop\(\);rasterState=null;clearTouchState\(\)/);
+});
+test("Code Explorer binds saved edits to source versions and rejects stale preview baselines", () => {
+  assert.match(html, /function savedEditKey\(name,hash\)/);
+  assert.match(html, /function inspectSavedEdit\(name,hash\)/);
+  assert.match(html, /const request=\+\+loadSequence/);
+  assert.match(html, /LIVE SOURCE CHANGED · Reload index\.html before running/);
+  assert.match(html, /SOURCE BUNDLE CHANGED · Reload the matching engine source/);
+  assert.match(html, /event\.source!==window\.parent/);
+  assert.match(html, /RESTORE OLDER EDIT/);
+});
+
+test("camera startup intent is invalidated on navigation and late streams are stopped", () => {
+  assert.match(lifecycleRouter, /function cancelPendingCameraStarts\(\)/);
+  assert.match(lifecycleRouter, /window\.__akverseCameraIntentGeneration=cameraGeneration/);
+  assert.match(lifecycleRouter, /generation!==cameraGeneration/);
+  assert.match(lifecycleRouter, /cameraStreams\.set\(generation,streams\)/);
+  assert.match(lifecycleRouter, /stream\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
+  assert.match(lifecycleRouter, /cancelPendingCameraStarts\(\);\s*stopAllStudios\(\)/);
+});
+
+test("PWA manifest and offline shell entries exist", () => {
+  assert.equal(manifest.name, "AKVERSE ASCII STUDIO");
+  assert.equal(manifest.start_url, "/");
+  assert.equal(manifest.display, "standalone");
+  assert.ok(manifest.icons.some(icon => icon.src === "/icon.svg"));
+  assert.match(serviceWorker, /akverse-ascii-studio-v65/);
+  assert.match(serviceWorker, /'\/index\.html'/);
+  assert.match(serviceWorker, /'\/manifest\.webmanifest'/);
 });

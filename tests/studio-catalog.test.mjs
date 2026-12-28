@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import {
+  STUDIO_CATALOG,
+  CORE_STUDIO_COUNT,
+  SPECIALIZED_STUDIO_COUNT,
+  TOTAL_STUDIO_COUNT,
+  getStudioById
+} from "../src/studios/catalog.js";
+
+test("catalog contains exactly sixteen uniquely identified studios", () => {
+  assert.equal(TOTAL_STUDIO_COUNT, 16);
+  assert.equal(STUDIO_CATALOG.length, 16);
+  assert.equal(new Set(STUDIO_CATALOG.map((studio) => studio.id)).size, 16);
+});
+
+test("catalog preserves the ten core and six specialized studio split", () => {
+  assert.equal(CORE_STUDIO_COUNT, 10);
+  assert.equal(SPECIALIZED_STUDIO_COUNT, 6);
+  assert.equal(STUDIO_CATALOG.filter((studio) => studio.category === "core").length, 10);
+  assert.equal(STUDIO_CATALOG.filter((studio) => studio.category === "specialized").length, 6);
+});
+
+test("every catalog entry maps to an existing source file", () => {
+  for (const studio of STUDIO_CATALOG) {
+    assert.ok(existsSync(new URL(`../${studio.source}`, import.meta.url)), `${studio.name} source should exist: ${studio.source}`);
+  }
+});
+
+test("core catalog entries declare their renderer factory exports", () => {
+  for (const studio of STUDIO_CATALOG.filter((entry) => entry.category === "core")) {
+    assert.match(studio.exportName, /^create[A-Z].*Studio$/);
+  }
+});
+
+test("specialized camera studios are explicitly marked as permission-based", () => {
+  for (const studio of STUDIO_CATALOG.filter((entry) => entry.category === "specialized")) {
+    assert.equal(studio.camera, true, `${studio.name} should declare camera use`);
+  }
+});
+
+test("studio lookup returns a matching entry or null", () => {
+  assert.equal(getStudioById("classic-ascii")?.name, "Classic ASCII");
+  assert.equal(getStudioById("not-a-real-studio"), null);
+});
