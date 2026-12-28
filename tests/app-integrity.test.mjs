@@ -12,6 +12,7 @@ const arEngine = readFileSync(new URL("../engines/ar-creative-studio.js", import
 const airDrawEngine = readFileSync(new URL("../engines/air-draw-studio.js", import.meta.url), "utf8");
 const crowEngine = readFileSync(new URL("../engines/crow-clone-studio.js", import.meta.url), "utf8");
 const eyeEngine = readFileSync(new URL("../engines/eye-vision-studio.js", import.meta.url), "utf8");
+const eyePortrait = readFileSync(new URL("../engines/eye-vision-portrait.js", import.meta.url), "utf8");
 
 test("all inline application scripts parse", () => {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
@@ -347,6 +348,9 @@ test("Eye Vision is a permanent camera-free studio with automatic ASCII blinking
   assert.match(html, /data-mode="eye-vision"/);
   assert.match(html, /id="eyeVisionStudio"/);
   assert.match(html, /id="eyeCanvas"/);
+  assert.match(html, /eye-vision-portrait.js/);
+  assert.ok(eyePortrait.includes("data:image/jpeg;base64,"));
+  assert.match(eyeEngine, /portrait\.naturalWidth/);
   assert.match(html, /NO CAMERA/);
   assert.ok(eyeEngine.includes("window.openAKEyeVision=()=>requestAnimationFrame(start)"));
   assert.match(eyeEngine, /requestAnimationFrame\(draw\)/);
