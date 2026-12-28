@@ -450,12 +450,12 @@ body.ar-studio-open{overflow:hidden}
 .eye-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;border:1px solid #30302d;background:#090a0a}
 .eye-kicker{font:700 11px ui-monospace,monospace;letter-spacing:2px;color:#d9d5cb}
 .eye-status{margin-left:auto;font:10px ui-monospace,monospace;color:#aaa}
-.eye-stage-wrap{position:relative;min-height:420px;height:min(68vh,680px);overflow:hidden;border:1px solid #343431;background:#020303}
-#eyeCanvas{display:block;width:100%;height:100%;min-height:420px}
+.eye-stage-wrap{position:relative;aspect-ratio:1.515/1;width:100%;height:auto;min-height:0;overflow:hidden;border:1px solid #343431;background:#020303}
+#eyeCanvas{display:block;width:100%;height:100%;min-height:0;aspect-ratio:1.515/1}
 .eye-overlay{position:absolute;left:18px;bottom:15px;display:grid;gap:5px;color:#d8d5ce;font:700 10px ui-monospace,monospace;letter-spacing:2px;pointer-events:none}
 .eye-overlay small{color:#85847e;font-size:9px}
 .eye-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 2px;color:#888;font:10px ui-monospace,monospace}
-@media(max-width:600px){.eye-stage-wrap,#eyeCanvas{min-height:320px;height:54vh}.eye-status{margin-left:0;width:100%}}
+@media(max-width:600px){.eye-stage-wrap{min-height:0;height:auto}.eye-status{margin-left:0;width:100%}}
 </style></head><body>
 <aside id="akSidebar" aria-label="Developer workspace navigation">
  <div class="side-brand">AKVERSE<br><span style="color:#83f58e;letter-spacing:3px">ASCII STUDIO</span></div>
@@ -1062,6 +1062,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('contr
 <script src="/engines/particle-morph-studio.js"></script><script src="/engines/rasengan-studio.js"></script>
 <script type="module" src="/src/studios/crow-clone-engine.js"></script>
 <script src="/engines/crow-clone-studio.js"></script>
+<script src="/engines/eye-vision-portrait.js"></script>
 <script src="/engines/eye-vision-studio.js"></script>
 <script src="/engines/exclusive-studio-router.js"></script>
 </body></html>
